@@ -45,9 +45,11 @@ export default function SignoutScorePrompt({ onCancel, onSignOut }) {
         ) : (
           <>
             <h2 id="signout-score-title" className="text-lg font-bold text-[#111] font-display">
-              What score are you aiming for in JAMB?
+              What did you score in your JAMB?
             </h2>
-            <p className="mt-1 text-sm text-[#777] font-label">Choose a score range before you log out.</p>
+            <p className="mt-1 text-sm text-[#777] font-label">
+              You’ve written the exam — choose your score range before you log out.
+            </p>
             <fieldset className="mt-4 space-y-2">
               <legend className="sr-only">JAMB score range</legend>
               {SCORE_RANGES.map((range) => (
