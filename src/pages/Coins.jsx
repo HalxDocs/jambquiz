@@ -4,7 +4,7 @@ import { SparklesIcon, UserGroupIcon, CheckmarkCircle02Icon, Share01Icon, Coins0
 import { apiPost } from '../lib/api'
 import { getCoinBalance, listCoinPacks, createCoinsCheckout, listenPayments, updateStudent } from '../store/useStore'
 import { useToastStore } from '../store/toast'
-import { inviteLink } from '../lib/referral'
+import { inviteLink, sponsorLink } from '../lib/referral'
 import SEO from '../components/seo/SEO'
 import Receipt from '../components/payments/Receipt'
 
@@ -201,6 +201,17 @@ export default function Coins({ student, setStudent, setView }) {
             <button onClick={copyReferral}
               className="mt-3 bg-white text-[#111] text-xs font-bold font-label px-4 py-2 rounded-xl hover:bg-neutral-200 active:scale-95 transition-all">
               Invite a friend → both get a free week + coins
+            </button>
+            <button onClick={async () => {
+                const url = sponsorLink(student?.id)
+                const text = `Someone can pay my JAMB subscription for me on 274Lab! ${url}`
+                try {
+                  if (navigator.share) await navigator.share({ title: 'Sponsor my JAMB', text, url })
+                  else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); useToastStore.getState().showToast('Sponsor link copied!', 'success') }
+                } catch {}
+              }}
+              className="mt-2 w-full bg-white/10 text-white text-xs font-bold font-label px-4 py-2 rounded-xl hover:bg-white/20 active:scale-95 transition-all">
+              💳 Send a sponsor link to a parent →
             </button>
           </div>
 

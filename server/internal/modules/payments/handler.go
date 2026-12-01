@@ -19,6 +19,7 @@ func RegisterRoutes(r *gin.Engine, pool *pgxpool.Pool, secret string, cfg Config
 	h := &Handler{svc: NewService(pool, cfg)}
 	auth := middleware.RequireAuth(secret)
 	r.POST("/api/payments/paystack/create", auth, h.createPaystack)
+	r.POST("/api/sponsor", h.sponsorPaystack) // public: a parent can pay for a student; Paystack webhook fulfils
 	r.POST("/api/payments/paystack/complete", auth, h.completePaystack)
 	r.POST("/api/payments/bachs/create", auth, h.createBachs)
 	r.POST("/api/payments/bachs/complete", auth, h.completeBachs)
@@ -272,4 +273,27 @@ func (h *Handler) adminList(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true, "payments": payments, "total": total, "page": page})
+}
+
+// sponsorPaystack lets a non-account holder (e.g. a parent) start a
+// subscription checkout FOR a given student. No auth needed to START; only the
+// Paystack webhook can fulfil, so payment actually moves the student's access.
+func (h *Handler) sponsorPaystack(c *gin.Context) {
+	if unavailable(c, h.svc) {
+		return
+	}
+	var in struct {
+		StudentID   string `json:"studentId"`
+		CallbackURL string `json:"callbackUrl"`
+	}
+	if err := c.ShouldBindJSON(&in); err != nil || in.StudentID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"ok": false, "error": "invalid body"})
+		return
+	}
+	init, err := h.svc.CreatePaystack(c.Request.Context(), in.StudentID, "subscription", "", in.CallbackURL)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "authorization_url": init.AuthorizationURL, "reference": init.Reference})
 }

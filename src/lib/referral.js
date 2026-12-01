@@ -27,3 +27,9 @@ export function inviteLink(referralNo) {
   const no = String(referralNo || '').replace(/\D/g, '')
   return no ? `${base}/?ref=${no}` : base
 }
+
+export function sponsorLink(studentId) {
+  const base = (typeof window !== 'undefined' ? window.location.origin : 'https://www.274lab.com')
+  const id = String(studentId || '')
+  return id ? `${base}/?sponsor=${encodeURIComponent(id)}` : base
+}
