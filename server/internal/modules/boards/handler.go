@@ -24,6 +24,7 @@ func RegisterRoutes(r *gin.Engine, pool *pgxpool.Pool, secret string) {
 	r.GET("/api/portal/stats", h.portal)
 	r.GET("/api/portal/board/:id", h.board)
 	r.GET("/api/portal/rank/:studentId", h.rank)
+	r.GET("/api/boards/league", auth, h.league)
 	r.GET("/api/guestbook", h.guestbookList)
 	r.POST("/api/guestbook", h.guestbookPost)
 	r.GET("/api/portfolio/guestbook", h.portfolioGuestbookList)
@@ -319,4 +320,17 @@ func (h *Handler) recompute(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true, "students": students, "weeks": weeks})
+}
+
+func (h *Handler) league(c *gin.Context) {
+	if unavailable(c, h.svc) {
+		return
+	}
+	self := middleware.Current(c).ID
+	list, me, key, err := h.svc.League(c.Request.Context(), time.Now().UTC(), self)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"ok": false, "error": "internal error"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "week": key, "league": list, "me": me})
 }

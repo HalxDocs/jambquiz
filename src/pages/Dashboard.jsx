@@ -21,6 +21,7 @@ import SubscriptionBanner from '../components/dashboard/SubscriptionBanner'
 import StreakCard from '../components/dashboard/StreakCard'
 import ExamGapCard from '../components/dashboard/ExamGapCard'
 import QuestsCard from '../components/dashboard/QuestsCard'
+import LeagueCard from '../components/dashboard/LeagueCard'
 import KeyPointsCard from '../components/dashboard/KeyPointsCard'
 import ScoreHero from '../components/dashboard/ScoreHero'
 import TopicsList from '../components/dashboard/TopicsList'
@@ -666,6 +667,7 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
 
         <StreakCard student={student} />
         <QuestsCard />
+        <LeagueCard />
         <ExamGapCard student={student} scores={scores} setStudent={setStudent} />
         <SubscriptionBanner student={student} onSubscribe={() => setView('subscribe')} />
 
