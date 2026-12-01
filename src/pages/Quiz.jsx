@@ -24,10 +24,12 @@ function isInQuizWindow(quizDates) {
     const until = new Date(quizDates.openUntil)
     if (!isNaN(from) && !isNaN(until)) return now >= from && now < until
   }
-  if (quizDates?.date1 || quizDates?.date2) {
-    for (const key of ['date1', 'date2']) {
-      if (!quizDates[key]) continue
-      const start = new Date(quizDates[key])
+  const slots = Array.isArray(quizDates?.dates) && quizDates.dates.length
+    ? quizDates.dates
+    : [quizDates?.date1, quizDates?.date2].filter(Boolean)
+  if (slots.length) {
+    for (const d of slots) {
+      const start = new Date(d)
       const end = new Date(start.getTime() + 2 * 60 * 60 * 1000)
       if (now >= start && now < end) return true
     }
@@ -211,6 +213,10 @@ export default function Quiz({ student, setStudent, setView, setLastScore, retak
         } else if (/no questions available/i.test(msg)) {
           setErrTitle('No Questions Yet')
           setErr(msg + ' — check back later or try another week.')
+          setStep('error')
+        } else if (/already attempted/i.test(msg)) {
+          setErrTitle('Already Done Today')
+          setErr("You've already submitted today's test. Come back on the next scheduled day.")
           setStep('error')
         } else {
           setErrTitle('No Questions Yet')
@@ -590,7 +596,7 @@ export default function Quiz({ student, setStudent, setView, setLastScore, retak
           <span className="text-3xl">⏰</span>
           <h2 className="text-xl font-bold text-[#111] font-display mt-3 mb-2">Free Trial Ended</h2>
           <p className="text-sm text-[#888] font-label mb-4">
-            You've used all 2 free quizzes. Subscribe for ₦800/month to keep practicing and tracking your progress!
+            You've used all 2 free quizzes. Subscribe for ₦800/month — or ₦4,000 once for February–April — to keep practicing and tracking your progress!
           </p>
           <button onClick={() => setView('subscribe')} className="w-full bg-[#111] text-white rounded-xl py-3 text-sm font-bold font-display mb-2">
             Subscribe Now →
@@ -654,7 +660,7 @@ export default function Quiz({ student, setStudent, setView, setLastScore, retak
         <div className="bg-white border border-[#EBEBEB] rounded-2xl p-8 max-w-sm w-full text-center">
           <span className="text-3xl">🔒</span>
           <h2 className="text-xl font-bold text-[#111] font-display mt-3 mb-2">Access Expired</h2>
-          <p className="text-sm text-[#888] font-label mb-6">Your subscription has ended. Renew for ₦800/month to continue.</p>
+          <p className="text-sm text-[#888] font-label mb-6">Your subscription has ended. Renew for ₦800/month, or unlock February–April for ₦4,000 once.</p>
           <div className="flex gap-2">
             <button onClick={() => setView('dashboard')} className="flex-1 border border-[#E5E5E5] text-[#555] py-3 rounded-xl text-sm font-bold font-display">Back</button>
             <button onClick={() => setView('subscribe')} className="flex-1 bg-[#111] text-white py-3 rounded-xl text-sm font-bold font-display">Subscribe →</button>

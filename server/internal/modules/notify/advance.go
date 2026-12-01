@@ -64,13 +64,22 @@ func (s *Service) RunAdvanceWeek(ctx context.Context, now time.Time) (string, er
 			return "", nil
 		}
 		targetWeek := fmt.Sprintf("Week %d", target)
-		d1Time, d2Time := nextWeekendQuizTimes(lastQuizEnd, elapsed+1)
-		d1 := d1Time.UTC().Format(time.RFC3339)
-		d2 := d2Time.UTC().Format(time.RFC3339)
+		targetDates := []string{}
+		if len(qd.Dates) > 0 {
+			targetDates = shiftQuizDates(qd.Dates, elapsed)
+		} else {
+			d1Time, d2Time := nextWeekendQuizTimes(lastQuizEnd, elapsed+1)
+			targetDates = []string{
+				d1Time.UTC().Format(time.RFC3339),
+				d2Time.UTC().Format(time.RFC3339),
+			}
+		}
 		targetID := "quizDates_" + sanitizeWeek(targetWeek)
-		s.pool.Exec(ctx, `INSERT INTO settings (key, data) VALUES ($1,$2)
-			ON CONFLICT (key) DO UPDATE SET data=$2, updated_at=now()`,
-			targetID, fmt.Sprintf(`{"key":"quizDates_%s","date1":%q,"date2":%q,"autoScheduled":true}`, targetWeek, d1, d2))
+		if blob := quizDatesBlob("quizDates_"+targetWeek, targetDates); blob != "" {
+			s.pool.Exec(ctx, `INSERT INTO settings (key, data) VALUES ($1,$2)
+				ON CONFLICT (key) DO UPDATE SET data=$2, updated_at=now()`,
+				targetID, blob)
+		}
 		s.pool.Exec(ctx, `INSERT INTO settings (key, data) VALUES ('activeWeek',$1)
 			ON CONFLICT (key) DO UPDATE SET data=$1, updated_at=now()`,
 			fmt.Sprintf(`{"value":%q,"source":"auto"}`, targetWeek))
@@ -110,11 +119,20 @@ func (s *Service) RunAdvanceWeek(ctx context.Context, now time.Time) (string, er
 	var hasNext bool
 	_ = s.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM settings WHERE key=$1)`, nextID).Scan(&hasNext)
 	if !hasNext && len(times) > 0 {
-		nd1Time, nd2Time := nextWeekendQuizTimes(lastQuizEnd, 1)
-		nd1 := nd1Time.UTC().Format(time.RFC3339)
-		nd2 := nd2Time.UTC().Format(time.RFC3339)
-		s.pool.Exec(ctx, `INSERT INTO settings (key, data) VALUES ($1,$2) ON CONFLICT (key) DO NOTHING`,
-			nextID, fmt.Sprintf(`{"key":"quizDates_%s","date1":%q,"date2":%q,"autoScheduled":true}`, next, nd1, nd2))
+		nextDates := []string{}
+		if len(qd.Dates) > 0 {
+			nextDates = shiftQuizDates(qd.Dates, 1)
+		} else {
+			nd1Time, nd2Time := nextWeekendQuizTimes(lastQuizEnd, 1)
+			nextDates = []string{
+				nd1Time.UTC().Format(time.RFC3339),
+				nd2Time.UTC().Format(time.RFC3339),
+			}
+		}
+		if blob := quizDatesBlob("quizDates_"+next, nextDates); blob != "" {
+			s.pool.Exec(ctx, `INSERT INTO settings (key, data) VALUES ($1,$2) ON CONFLICT (key) DO NOTHING`,
+				nextID, blob)
+		}
 	}
 
 	// Missed streaks: new joiners (after window opened) and the un-onboarded
@@ -168,6 +186,34 @@ func (s *Service) RunAdvanceWeek(ctx context.Context, now time.Time) (string, er
 		ON CONFLICT (id) DO UPDATE SET data=$2, updated_at=now()`,
 		guardID, fmt.Sprintf(`{"week":%q,"advancedTo":%q}`, week, next))
 	return next, nil
+}
+
+// shiftQuizDates moves a full schedule forward by whole weeks, keeping the
+// same days and times. Used when a week advances so a daily cadence survives.
+func shiftQuizDates(dates []string, weeks int) []string {
+	out := make([]string, 0, len(dates))
+	for _, d := range dates {
+		t, err := time.Parse(time.RFC3339, d)
+		if err != nil {
+			continue
+		}
+		out = append(out, t.AddDate(0, 0, 7*weeks).UTC().Format(time.RFC3339))
+	}
+	return out
+}
+
+func quizDatesBlob(key string, dates []string) string {
+	if len(dates) == 0 {
+		return ""
+	}
+	date1, date2 := dates[0], ""
+	if len(dates) > 1 {
+		date2 = dates[1]
+	}
+	blob, _ := json.Marshal(map[string]any{
+		"key": key, "date1": date1, "date2": date2, "dates": dates, "autoScheduled": true,
+	})
+	return string(blob)
 }
 
 // nextWeekendQuizTimes returns Saturday and Sunday slots at 5pm Lagos time.

@@ -5,6 +5,28 @@ import (
 	"time"
 )
 
+func TestShiftQuizDates(t *testing.T) {
+	in := []string{
+		"2027-02-01T16:00:00Z",
+		"2027-02-02T16:00:00Z",
+		"2027-02-03T16:00:00Z",
+	}
+	got := shiftQuizDates(in, 1)
+	want := []string{
+		"2027-02-08T16:00:00Z",
+		"2027-02-09T16:00:00Z",
+		"2027-02-10T16:00:00Z",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	}
+}
+
 func TestNextWeekendQuizTimes(t *testing.T) {
 	cases := []struct {
 		name       string

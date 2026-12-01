@@ -3,6 +3,7 @@ package quiz
 import (
 	"reflect"
 	"testing"
+	"time"
 )
 
 func TestGrade(t *testing.T) {
@@ -48,5 +49,50 @@ func TestStandardQuizWindowUsesSaturdayAndSunday(t *testing.T) {
 				t.Fatalf("isStandardWindowDate(%q) = %v, want %v", tc.date, got, tc.want)
 			}
 		})
+	}
+}
+
+func TestWindowOpenUsesEveryScheduledDate(t *testing.T) {
+	// The extra daily slots live in Dates; date1/date2 are the first two.
+	qd := quizDates{
+		Date1: "2027-02-01T16:00:00Z",
+		Date2: "2027-02-02T16:00:00Z",
+		Dates: []string{
+			"2027-02-01T16:00:00Z",
+			"2027-02-02T16:00:00Z",
+			"2027-02-03T16:00:00Z",
+		},
+	}
+	inside := time.Date(2027, 2, 3, 16, 30, 0, 0, time.UTC)
+	if !windowOpen(qd, inside) {
+		t.Fatal("third scheduled day should be open")
+	}
+	closed := time.Date(2027, 2, 2, 14, 0, 0, 0, time.UTC)
+	if windowOpen(qd, closed) {
+		t.Fatal("outside every slot should be closed")
+	}
+}
+
+func TestBonusQuizIsNeverADailyCadence(t *testing.T) {
+	daily := quizDates{Dates: []string{
+		"2027-02-01T16:00:00Z", "2027-02-02T16:00:00Z", "2027-02-03T16:00:00Z",
+	}}
+	if isBonus(daily) {
+		t.Fatal("a multi-day paid cadence must not be free")
+	}
+	singleWeekday := quizDates{Date1: "2027-02-03T16:00:00Z"}
+	if !isBonus(singleWeekday) {
+		t.Fatal("a single off-weekend slot stays a bonus quiz")
+	}
+}
+
+func TestWatDayBounds(t *testing.T) {
+	// 23:30 UTC on 1 Feb is already 00:30 WAT on 2 Feb.
+	start, end := watDayBounds(time.Date(2027, 2, 1, 23, 30, 0, 0, time.UTC))
+	if want := time.Date(2027, 2, 1, 23, 0, 0, 0, time.UTC); !start.Equal(want) {
+		t.Fatalf("start = %s, want %s", start, want)
+	}
+	if end.Sub(start) != 24*time.Hour {
+		t.Fatalf("window = %s", end.Sub(start))
 	}
 }

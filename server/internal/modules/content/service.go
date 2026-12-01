@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/274lab/server/pkg/ids"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -306,19 +307,49 @@ func (s *Service) SetActiveWeek(ctx context.Context, week, source string) error 
 	return err
 }
 
-func (s *Service) SetQuizDates(ctx context.Context, week, date1, date2 string) error {
+// SetQuizDates stores the full list of quiz slots for a week. Older clients
+// only send date1/date2, so both shapes are accepted; the list is always
+// written back as `dates` so daily and every-other-day schedules work.
+func (s *Service) SetQuizDates(ctx context.Context, week string, dates []string) error {
 	if week == "" {
 		return ErrBadInput
 	}
+	clean := make([]string, 0, len(dates))
+	seen := map[string]bool{}
+	for _, raw := range dates {
+		raw = strings.TrimSpace(raw)
+		if raw == "" {
+			continue
+		}
+		if _, err := time.Parse(time.RFC3339, raw); err != nil {
+			return ErrBadInput
+		}
+		if seen[raw] {
+			continue
+		}
+		seen[raw] = true
+		clean = append(clean, raw)
+		if len(clean) >= 31 {
+			break
+		}
+	}
+	date1, date2 := "", ""
+	if len(clean) > 0 {
+		date1 = clean[0]
+	}
+	if len(clean) > 1 {
+		date2 = clean[1]
+	}
+	datesJSON, _ := json.Marshal(clean)
 	id := "quizDates_" + sanitizeKey(week)
 	// Merge rather than replace: the row also carries openFrom/openUntil, and
-	// the admin panel only knows about date1/date2. Overwriting the whole blob
-	// would silently close an open access window.
+	// the admin panel only knows about the scheduled dates. Overwriting the
+	// whole blob would silently close an open access window.
 	_, err := s.pool.Exec(ctx, `INSERT INTO settings (key, data, updated_at)
-		VALUES ($1, jsonb_build_object('key', $2::text, 'date1', $3::text, 'date2', $4::text), now())
+		VALUES ($1, jsonb_build_object('key', $2::text, 'date1', $3::text, 'date2', $4::text, 'dates', $5::jsonb), now())
 		ON CONFLICT (key) DO UPDATE SET data = settings.data
-			|| jsonb_build_object('date1', $3::text, 'date2', $4::text),
-			updated_at = now()`, id, "quizDates_"+week, date1, date2)
+			|| jsonb_build_object('date1', $3::text, 'date2', $4::text, 'dates', $5::jsonb),
+			updated_at = now()`, id, "quizDates_"+week, date1, date2, string(datesJSON))
 	return err
 }
 

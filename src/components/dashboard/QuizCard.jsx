@@ -26,7 +26,7 @@ export default function QuizCard({
           {hasAttemptedAllSubjects ? (
             <div className="bg-[#F3F3F2] rounded-xl p-3 text-center">
               <p className="text-sm font-bold text-[#111] font-display mb-0.5">All done!</p>
-              <p className="text-xs text-[#888] font-label">You've completed all subjects this week</p>
+              <p className="text-xs text-[#888] font-label">You've completed today's test</p>
             </div>
           ) : (
             <>
@@ -54,11 +54,22 @@ export default function QuizCard({
             <div><span className="text-2xl font-bold text-[#111] font-display">{timeLeft.mins}</span><span className="text-xs text-[#AAA] ml-1 font-label">min</span></div>
           </div>
           <p className="text-[11px] text-[#CCC] font-label">
-            {quizDates?.date1 || quizDates?.date2
-              ? [quizDates.date1, quizDates.date2].filter(Boolean).map((d) =>
-                  new Date(d).toLocaleString('en-NG', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-                ).join(' & ')
-              : 'Sat & Sun · 5:00 pm – 6:00 pm login window'}
+            {(() => {
+              const slots = Array.isArray(quizDates?.dates) && quizDates.dates.length
+                ? quizDates.dates
+                : [quizDates?.date1, quizDates?.date2].filter(Boolean)
+              if (!slots.length) return 'Scheduled · 5:00 pm – 7:00 pm login window'
+              // Daily cadences can be long: show the next few slots only.
+              const upcoming = slots
+                .map((d) => new Date(d))
+                .filter((d) => !Number.isNaN(d.getTime()) && d.getTime() > Date.now())
+                .sort((a, b) => a - b)
+              const shown = (upcoming.length ? upcoming : slots.map((d) => new Date(d))).slice(0, 3)
+              const text = shown.map((d) =>
+                d.toLocaleString('en-NG', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+              ).join(' · ')
+              return upcoming.length > 3 ? `${text} · +${upcoming.length - 3} more` : text
+            })()}
           </p>
         </div>
       )}

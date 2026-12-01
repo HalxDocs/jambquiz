@@ -20,8 +20,7 @@ export default function QuestionForm({
   const [err, setErr] = useState('')
   const [toast, setToast] = useState('')
   const [transferring, setTransferring] = useState(false)
-  const [localQuizDate1, setLocalQuizDate1] = useState('')
-  const [localQuizDate2, setLocalQuizDate2] = useState('')
+  const [localQuizDates, setLocalQuizDates] = useState(['', ''])
   const [localQuestionLimit, setLocalQuestionLimit] = useState(questionLimit)
 
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(''), 3000) }
@@ -31,9 +30,9 @@ export default function QuestionForm({
   }, [questionLimit])
 
   useEffect(() => {
-    getQuizDates(selectedWeek).then(({ date1, date2 }) => {
-      setLocalQuizDate1(date1 || '')
-      setLocalQuizDate2(date2 || '')
+    getQuizDates(selectedWeek).then(({ dates, date1, date2 }) => {
+      const list = Array.isArray(dates) && dates.length ? dates : [date1, date2].filter(Boolean)
+      setLocalQuizDates(list.length ? list.map(toDatetimeLocal) : ['', ''])
     })
   }, [selectedWeek])
 
@@ -138,11 +137,45 @@ export default function QuestionForm({
 
   const handleSaveQuizDates = async () => {
     try {
-      const date1 = localQuizDate1 ? new Date(localQuizDate1).toISOString() : ''
-      const date2 = localQuizDate2 ? new Date(localQuizDate2).toISOString() : ''
-      await setQuizDates(selectedWeek, date1, date2)
+      const dates = localQuizDates.map((v) => (v ? new Date(v).toISOString() : '')).filter(Boolean)
+      await setQuizDates(selectedWeek, dates)
       showToast('Quiz dates saved!')
     } catch (e) { showToast(e?.message || 'Failed to save quiz dates') }
+  }
+
+  const updateQuizDate = (idx, value) => {
+    setLocalQuizDates((cur) => cur.map((d, i) => (i === idx ? value : d)))
+  }
+
+  const addQuizDate = () => setLocalQuizDates((cur) => [...cur, ''])
+
+  const removeQuizDate = (idx) => {
+    setLocalQuizDates((cur) => {
+      const next = cur.filter((_, i) => i !== idx)
+      return next.length ? next : ['']
+    })
+  }
+
+  // Quick-fill the next week at 5pm so a daily or every-other-day cadence is
+  // one tap instead of seven date pickers. The admin can still edit or delete.
+  const fillCadence = (stepDays) => {
+    const out = []
+    const now = Date.now()
+    const existing = localQuizDates
+      .map((v) => (v ? new Date(v) : null))
+      .filter((d) => d && !Number.isNaN(d.getTime()) && d.getTime() > now)
+      .sort((a, b) => a - b)
+    const start = existing.length ? new Date(existing[0]) : new Date()
+    if (!existing.length) {
+      start.setHours(17, 0, 0, 0)
+      if (start.getTime() <= now) start.setDate(start.getDate() + 1)
+    }
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(start)
+      d.setDate(start.getDate() + i * stepDays)
+      out.push(toDatetimeLocal(d))
+    }
+    setLocalQuizDates(out)
   }
 
   const toDatetimeLocal = (val) => {
@@ -188,26 +221,38 @@ export default function QuestionForm({
 
       <div className="bg-white border border-[#EBEBEB] rounded-xl p-4 mb-4">
         <p className="text-xs font-bold text-[#111] font-body mb-0.5">Quiz Schedule</p>
-        <p className="text-[11px] text-[#AAA] font-label mb-3">Set 2 dates when students can take the quiz</p>
-        <div className="grid grid-cols-2 gap-2 mb-3">
-          <div>
-            <label className="text-[10px] font-bold text-[#888] uppercase tracking-wide block mb-1 font-label">Date 1</label>
-            <input
-              type="datetime-local"
-              value={toDatetimeLocal(localQuizDate1)}
-              onChange={(e) => setLocalQuizDate1(e.target.value)}
-              className="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-xs text-[#111] focus:outline-none focus:border-[#111] bg-white"
-            />
-          </div>
-          <div>
-            <label className="text-[10px] font-bold text-[#888] uppercase tracking-wide block mb-1 font-label">Date 2</label>
-            <input
-              type="datetime-local"
-              value={toDatetimeLocal(localQuizDate2)}
-              onChange={(e) => setLocalQuizDate2(e.target.value)}
-              className="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-xs text-[#111] focus:outline-none focus:border-[#111] bg-white"
-            />
-          </div>
+        <p className="text-[11px] text-[#AAA] font-label mb-3">
+          Set every day students can take the quiz. Each slot is live for 2 hours.
+        </p>
+        <div className="space-y-2 mb-3">
+          {localQuizDates.map((value, idx) => (
+            <div key={idx} className="flex items-center gap-2">
+              <input
+                type="datetime-local"
+                value={toDatetimeLocal(value)}
+                onChange={(e) => updateQuizDate(idx, e.target.value)}
+                className="flex-1 border border-[#E5E5E5] rounded-xl px-3 py-2 text-xs text-[#111] focus:outline-none focus:border-[#111] bg-white"
+              />
+              <button
+                onClick={() => removeQuizDate(idx)}
+                className="text-[10px] text-[#999] hover:text-red-600 px-2 py-1 font-label"
+                aria-label={`Remove date ${idx + 1}`}
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 mb-3">
+          <button onClick={addQuizDate} className="text-[10px] font-label px-2.5 py-1 rounded-lg border border-[#E5E5E5] text-[#555] hover:text-[#111]">
+            + Add date
+          </button>
+          <button onClick={() => fillCadence(1)} className="text-[10px] font-label px-2.5 py-1 rounded-lg border border-[#E5E5E5] text-[#555] hover:text-[#111]">
+            Fill daily ×7
+          </button>
+          <button onClick={() => fillCadence(2)} className="text-[10px] font-label px-2.5 py-1 rounded-lg border border-[#E5E5E5] text-[#555] hover:text-[#111]">
+            Fill every 2 days ×7
+          </button>
         </div>
         <button
           onClick={handleSaveQuizDates}

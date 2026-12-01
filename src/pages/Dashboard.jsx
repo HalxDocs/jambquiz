@@ -47,11 +47,14 @@ function isQuizTime(quizDates) {
     const until = new Date(quizDates.openUntil).getTime()
     if (!isNaN(from) && !isNaN(until)) return now >= from && now < until
   }
-  if (quizDates && (quizDates.date1 || quizDates.date2)) {
+  const slots = Array.isArray(quizDates?.dates) && quizDates.dates.length
+    ? quizDates.dates
+    : [quizDates?.date1, quizDates?.date2].filter(Boolean)
+  if (slots.length) {
     // 2 hours, matching the server's windowOpen. This used to be 1 hour, so the
     // dashboard showed "not now" for the whole second half of the live window.
     const WINDOW = 2 * 60 * 60 * 1000
-    for (const d of [quizDates.date1, quizDates.date2]) {
+    for (const d of slots) {
       if (!d) continue
       const t = new Date(d).getTime()
       if (now >= t && now < t + WINDOW) return true
@@ -80,8 +83,12 @@ function getTimeUntilQuiz(quizDates) {
       }
     }
   }
-  if (quizDates && (quizDates.date1 || quizDates.date2)) {
-    const upcoming = [quizDates.date1, quizDates.date2].filter(Boolean).map((d) => new Date(d).getTime()).filter((t) => t > now).sort((a, b) => a - b)
+  const slots = (Array.isArray(quizDates?.dates) && quizDates.dates.length
+    ? quizDates.dates
+    : [quizDates?.date1, quizDates?.date2].filter(Boolean)
+  ).map((d) => new Date(d).getTime()).filter((t) => !isNaN(t))
+  if (slots.length) {
+    const upcoming = slots.filter((t) => t > now).sort((a, b) => a - b)
     if (!upcoming.length) return { days: 0, hours: 0, mins: 0 }
     const diff = upcoming[0] - now
     return {

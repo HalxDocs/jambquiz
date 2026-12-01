@@ -154,7 +154,7 @@ func (s *Service) RunQuizTime(ctx context.Context, now time.Time) (int, error) {
 			continue
 		}
 		payload := map[string]any{"type": "broadcast", "title": "Quiz Time!",
-			"message":     "Your weekly mock test is live! Open the app and start now.",
+			"message":     "Your mock test is live! Open the app and start now.",
 			"broadcastId": "quiz-time-" + week + "-date" + itoa(i+1)}
 		enqueueFailed := false
 		for _, sub := range subs {

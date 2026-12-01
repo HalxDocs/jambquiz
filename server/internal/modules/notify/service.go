@@ -66,8 +66,27 @@ func (s *Service) activeWeek(ctx context.Context) string {
 }
 
 type quizDates struct {
-	Date1 string `json:"date1"`
-	Date2 string `json:"date2"`
+	Date1 string   `json:"date1"`
+	Date2 string   `json:"date2"`
+	Dates []string `json:"dates"`
+}
+
+func (qd quizDates) scheduledDates() []string {
+	out := []string{}
+	seen := map[string]bool{}
+	add := func(d string) {
+		if d == "" || seen[d] {
+			return
+		}
+		seen[d] = true
+		out = append(out, d)
+	}
+	for _, d := range qd.Dates {
+		add(d)
+	}
+	add(qd.Date1)
+	add(qd.Date2)
+	return out
 }
 
 func (s *Service) getQuizDates(ctx context.Context, week string) quizDates {
@@ -82,10 +101,7 @@ func (s *Service) getQuizDates(ctx context.Context, week string) quizDates {
 
 func quizTimes(qd quizDates) []time.Time {
 	out := []time.Time{}
-	for _, d := range []string{qd.Date1, qd.Date2} {
-		if d == "" {
-			continue
-		}
+	for _, d := range qd.scheduledDates() {
 		if t, err := time.Parse(time.RFC3339, d); err == nil {
 			out = append(out, t)
 		}

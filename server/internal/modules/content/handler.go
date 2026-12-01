@@ -237,15 +237,20 @@ func (h *Handler) setQuizDates(c *gin.Context) {
 		return
 	}
 	var in struct {
-		Week  string `json:"week"`
-		Date1 string `json:"date1"`
-		Date2 string `json:"date2"`
+		Week  string   `json:"week"`
+		Date1 string   `json:"date1"`
+		Date2 string   `json:"date2"`
+		Dates []string `json:"dates"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"ok": false, "error": "invalid body"})
 		return
 	}
-	if err := h.svc.SetQuizDates(c.Request.Context(), in.Week, in.Date1, in.Date2); err != nil {
+	dates := in.Dates
+	if len(dates) == 0 {
+		dates = []string{in.Date1, in.Date2}
+	}
+	if err := h.svc.SetQuizDates(c.Request.Context(), in.Week, dates); err != nil {
 		fail(c, err)
 		return
 	}

@@ -28,6 +28,9 @@ var (
 	ErrNoQuestions = errors.New("no questions available")
 	ErrNoSubjects  = errors.New("no subjects enrolled")
 	ErrNotSuccess  = errors.New("payment not successful yet")
+	// ErrAlreadyAttempted is returned when a student already submitted
+	// today's non-retake quiz. Retakes have their own path.
+	ErrAlreadyAttempted = errors.New("already attempted today")
 )
 
 type Service struct {
@@ -57,14 +60,44 @@ func (s *Service) rateLimit(ctx context.Context, key string, max int, windowMs i
 // depending on tzdata being present in the container.
 var wat = time.FixedZone("WAT", 1*60*60)
 
+// watDayBounds returns the UTC instants bounding the current West Africa day.
+// Attempts are once per day, and students think in Lagos time.
+func watDayBounds(now time.Time) (time.Time, time.Time) {
+	local := now.In(wat)
+	start := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, wat)
+	return start.UTC(), start.Add(24 * time.Hour).UTC()
+}
+
 type quizDates struct {
 	Date1 string `json:"date1"`
 	Date2 string `json:"date2"`
-	// OpenFrom/OpenUntil extend access beyond the two 2h slots, so an admin
+	// Dates is the full schedule. Daily and every-other-day weeks have more
+	// than two slots, so date1/date2 stay as the first two for old clients.
+	Dates []string `json:"dates"`
+	// OpenFrom/OpenUntil extend access beyond the scheduled slots, so an admin
 	// can open a week for a multi-day window (free week, catch-up) without
-	// changing the date1/date2 fields the admin panel still writes.
+	// changing the scheduled dates the admin panel writes.
 	OpenFrom  string `json:"openFrom"`
 	OpenUntil string `json:"openUntil"`
+}
+
+// scheduledDates returns every slot exactly once, preferring the full list.
+func (qd quizDates) scheduledDates() []string {
+	out := []string{}
+	seen := map[string]bool{}
+	add := func(d string) {
+		if d == "" || seen[d] {
+			return
+		}
+		seen[d] = true
+		out = append(out, d)
+	}
+	for _, d := range qd.Dates {
+		add(d)
+	}
+	add(qd.Date1)
+	add(qd.Date2)
+	return out
 }
 
 func (s *Service) getQuizDates(ctx context.Context, week string) quizDates {
@@ -88,10 +121,7 @@ func windowOpen(qd quizDates, now time.Time) bool {
 			}
 		}
 	}
-	for _, d := range []string{qd.Date1, qd.Date2} {
-		if d == "" {
-			continue
-		}
+	for _, d := range qd.scheduledDates() {
 		start, err := time.Parse(time.RFC3339, d)
 		if err != nil {
 			continue
@@ -133,14 +163,14 @@ func isStandardWindowDate(d string) bool {
 }
 
 // isBonus mirrors the client: scheduled dates all outside the normal weekend
-// window means free practice that never consumes trial.
+// window means free practice that never consumes trial. A longer `dates` list
+// is an explicit paid cadence (the February daily tests), so it is never
+// treated as a bonus/free week.
 func isBonus(qd quizDates) bool {
-	dates := []string{}
-	for _, d := range []string{qd.Date1, qd.Date2} {
-		if d != "" {
-			dates = append(dates, d)
-		}
+	if len(qd.Dates) > 2 {
+		return false
 	}
+	dates := qd.scheduledDates()
 	if len(dates) == 0 {
 		return false
 	}
@@ -230,6 +260,22 @@ func (s *Service) Start(ctx context.Context, authUID, studentID, week, retakeSub
 	subjects := enrolled
 	if isRetake {
 		subjects = []string{retakeSubject}
+	} else {
+		// One attempt per subject per day: drop subjects already submitted
+		// today and let the student continue with any that remain.
+		done := s.subjectsAttemptedToday(ctx, studentID, week, now)
+		if len(done) > 0 {
+			remaining := make([]string, 0, len(subjects))
+			for _, subject := range subjects {
+				if !done[subject] {
+					remaining = append(remaining, subject)
+				}
+			}
+			if len(remaining) == 0 {
+				return out, ErrAlreadyAttempted
+			}
+			subjects = remaining
+		}
 	}
 	if len(subjects) == 0 {
 		return out, ErrNoSubjects
@@ -292,6 +338,26 @@ func (s *Service) Start(ctx context.Context, authUID, studentID, week, retakeSub
 		return out, err
 	}
 	return StartResult{SessionID: sessionID, Week: week, IsRetake: isRetake, Questions: questions}, nil
+}
+
+// subjectsAttemptedToday returns the subjects already submitted today (WAT).
+func (s *Service) subjectsAttemptedToday(ctx context.Context, studentID, week string, now time.Time) map[string]bool {
+	out := map[string]bool{}
+	dayStart, dayEnd := watDayBounds(now)
+	rows, err := s.pool.Query(ctx, `SELECT DISTINCT subject FROM scores
+		WHERE student_id=$1 AND week=$2 AND is_retake=false AND date >= $3 AND date < $4`,
+		studentID, week, dayStart, dayEnd)
+	if err != nil {
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var subject string
+		if err := rows.Scan(&subject); err == nil {
+			out[subject] = true
+		}
+	}
+	return out
 }
 
 func (s *Service) questionLimit(ctx context.Context, subject, week string) int {
