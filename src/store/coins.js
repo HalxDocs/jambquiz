@@ -24,6 +24,17 @@ export async function updateSquad(studentId, squad) {
   return res
 }
 
+
+export async function getStreak() {
+  const res = await apiGet('/api/coins/streak')
+  return res
+}
+
+export async function protectStreak() {
+  const res = await apiPost('/api/coins/streak/protect', {})
+  return res
+}
+
 export async function useLifeline(payload) {
   const res = await apiPost('/api/coins/lifeline', payload)
   return res

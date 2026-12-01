@@ -18,6 +18,7 @@ import MedalTrack from '../components/dashboard/MedalTrack'
 import CoinPill from '../components/ui/CoinPill'
 import FeaturePopup from '../components/dashboard/FeaturePopup'
 import SubscriptionBanner from '../components/dashboard/SubscriptionBanner'
+import StreakCard from '../components/dashboard/StreakCard'
 import KeyPointsCard from '../components/dashboard/KeyPointsCard'
 import ScoreHero from '../components/dashboard/ScoreHero'
 import TopicsList from '../components/dashboard/TopicsList'
@@ -661,6 +662,7 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
           <MedalTrack weeklyMedals={weeklyMedals} currentWeekIdx={currentWeekIdx} startedAtIdx={firstScoreIdx} />
         </div>
 
+        <StreakCard student={student} />
         <SubscriptionBanner student={student} onSubscribe={() => setView('subscribe')} />
 
         {patchesActive && patchKeyPoints.length > 0 && !kpDismissed && (

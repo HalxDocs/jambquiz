@@ -3,6 +3,7 @@ package coins
 import (
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/274lab/server/internal/middleware"
 	"github.com/gin-gonic/gin"
@@ -20,6 +21,8 @@ func RegisterRoutes(r *gin.Engine, pool *pgxpool.Pool, secret string) {
 	r.POST("/api/coins/share", auth, h.share)
 	r.GET("/api/coins/packs", h.packs)
 	r.POST("/api/coins/squad", auth, h.squad)
+	r.GET("/api/coins/streak", auth, h.streak)
+	r.POST("/api/coins/streak/protect", auth, h.protectStreak)
 	r.POST("/api/coins/lifeline", auth, h.lifeline)
 	r.POST("/api/coins/peek-status", auth, h.peekStatus)
 	r.GET("/api/goats", h.listGoats)
@@ -302,4 +305,30 @@ func (h *Handler) setWeekGoats(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+func (h *Handler) streak(c *gin.Context) {
+	if unavailable(c, h.svc) {
+		return
+	}
+	sid := middleware.Current(c).ID
+	st, err := h.svc.DailyStreak(c.Request.Context(), sid, time.Now().UTC())
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "streak": st})
+}
+
+func (h *Handler) protectStreak(c *gin.Context) {
+	if unavailable(c, h.svc) {
+		return
+	}
+	sid := middleware.Current(c).ID
+	st, err := h.svc.ProtectDay(c.Request.Context(), sid, time.Now().UTC())
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "streak": st})
 }
