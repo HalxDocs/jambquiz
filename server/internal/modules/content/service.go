@@ -77,6 +77,76 @@ func (s *Service) ListWithAnswers(ctx context.Context, subject, week string) ([]
 	return out, nil
 }
 
+// DiagAnswer is one answered diagnostic question.
+type DiagAnswer struct {
+	QuestionID string `json:"questionId"`
+	Answer     int    `json:"answer"`
+}
+
+// DiagItem is per-question grading feedback.
+type DiagItem struct {
+	QuestionID  string `json:"questionId"`
+	Subject     string `json:"subject"`
+	Correct     bool   `json:"correct"`
+	Answer      int    `json:"answer"`
+	CorrectAns  int    `json:"correctAnswer"`
+	Explanation string `json:"explanation"`
+}
+
+// DiagResult is the diagnostic scorecard.
+type DiagResult struct {
+	Total         int        `json:"total"`
+	Correct       int        `json:"correct"`
+	ScorePercent  int        `json:"scorePercent"`
+	ProjectedJAMB int        `json:"projectedJamb"`
+	Items         []DiagItem `json:"items"`
+}
+
+// ListDiagnostic returns up to limit public questions (no answer key).
+func (s *Service) ListDiagnostic(ctx context.Context, subject string, limit int) ([]Question, error) {
+	qs, err := s.List(ctx, subject, "")
+	if err != nil {
+		return qs, err
+	}
+	if limit > 0 && len(qs) > limit {
+		qs = qs[:limit]
+	}
+	return qs, nil
+}
+
+// GradeDiagnostic grades server-side against the answer key.
+func (s *Service) GradeDiagnostic(ctx context.Context, answers []DiagAnswer) (DiagResult, error) {
+	out := DiagResult{Items: []DiagItem{}}
+	for _, a := range answers {
+		if a.QuestionID == "" {
+			continue
+		}
+		var key int
+		var subject, explanation string
+		err := s.pool.QueryRow(ctx,
+			`SELECT q.subject, q.explanation, k.answer FROM questions q
+			 JOIN question_answers k ON k.question_id = q.id WHERE q.id=$1`, a.QuestionID,
+		).Scan(&subject, &explanation, &key)
+		if err != nil {
+			continue
+		}
+		ok := a.Answer == key
+		if ok {
+			out.Correct++
+		}
+		out.Total++
+		out.Items = append(out.Items, DiagItem{
+			QuestionID: a.QuestionID, Subject: subject, Correct: ok,
+			Answer: a.Answer, CorrectAns: key, Explanation: explanation,
+		})
+	}
+	if out.Total > 0 {
+		out.ScorePercent = out.Correct * 100 / out.Total
+		out.ProjectedJAMB = out.ScorePercent * 4
+	}
+	return out, nil
+}
+
 type QuestionInput struct {
 	Subject  string `json:"subject"`
 	Week     string `json:"week"`

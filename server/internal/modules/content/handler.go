@@ -3,6 +3,7 @@ package content
 import (
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/274lab/server/internal/middleware"
 	"github.com/gin-gonic/gin"
@@ -19,6 +20,8 @@ func RegisterRoutes(r *gin.Engine, pool *pgxpool.Pool, secret string) {
 	admin := middleware.RequireRole("admin")
 
 	r.GET("/api/questions", h.list)
+	r.GET("/api/diagnostic", h.diagnosticList)
+	r.POST("/api/diagnostic/grade", h.diagnosticGrade)
 	r.GET("/api/admin/questions", auth, admin, h.listAnswers)
 	r.POST("/api/admin/questions", auth, admin, h.create)
 	r.PUT("/api/admin/questions/:id", auth, admin, h.update)
@@ -255,4 +258,41 @@ func (h *Handler) setQuizDates(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+func (h *Handler) diagnosticList(c *gin.Context) {
+	if unavailable(c, h.svc) {
+		return
+	}
+	limit := 10
+	if v := c.Query("limit"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 && n <= 50 {
+			limit = n
+		}
+	}
+	q, err := h.svc.ListDiagnostic(c.Request.Context(), c.Query("subject"), limit)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "questions": q})
+}
+
+func (h *Handler) diagnosticGrade(c *gin.Context) {
+	if unavailable(c, h.svc) {
+		return
+	}
+	var in struct {
+		Answers []DiagAnswer `json:"answers"`
+	}
+	if err := c.ShouldBindJSON(&in); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"ok": false, "error": "invalid body"})
+		return
+	}
+	res, err := h.svc.GradeDiagnostic(c.Request.Context(), in.Answers)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "result": res})
 }
