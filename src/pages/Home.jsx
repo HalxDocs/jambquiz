@@ -11,6 +11,7 @@ import {
 import SEO from '../components/seo/SEO'
 import ServerMoveBanner from '../components/ui/ServerMoveBanner'
 import { apiGetPublic } from '../lib/api'
+import { isAccelerateAvailable } from '../store/useStore'
 
 const ORG_JSONLD = {
   "@context": "https://schema.org",
@@ -77,8 +78,9 @@ function PortalStats() {
 function LiveWeekBadge() {
   const stats = usePortalStats()
 
-  if (stats?.activeWeek) return `Week ${stats.activeWeek.replace(/^Week\s+/i, '')} is live — Saturday & Sunday 5PM`
-  return 'Live — Saturday & Sunday 5PM'
+  const schedule = isAccelerateAvailable() ? 'daily tests at 5PM' : 'Saturday & Sunday 5PM'
+  if (stats?.activeWeek) return `Week ${stats.activeWeek.replace(/^Week\s+/i, '')} is live — ${schedule}`
+  return `Live — ${schedule}`
 }
 
 /* ───────────────────────────────────────────────
