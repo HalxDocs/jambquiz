@@ -19,6 +19,7 @@ import CoinPill from '../components/ui/CoinPill'
 import FeaturePopup from '../components/dashboard/FeaturePopup'
 import SubscriptionBanner from '../components/dashboard/SubscriptionBanner'
 import StreakCard from '../components/dashboard/StreakCard'
+import ExamGapCard from '../components/dashboard/ExamGapCard'
 import KeyPointsCard from '../components/dashboard/KeyPointsCard'
 import ScoreHero from '../components/dashboard/ScoreHero'
 import TopicsList from '../components/dashboard/TopicsList'
@@ -663,6 +664,7 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
         </div>
 
         <StreakCard student={student} />
+        <ExamGapCard student={student} scores={scores} setStudent={setStudent} />
         <SubscriptionBanner student={student} onSubscribe={() => setView('subscribe')} />
 
         {patchesActive && patchKeyPoints.length > 0 && !kpDismissed && (

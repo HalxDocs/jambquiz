@@ -87,6 +87,14 @@ func (h *Handler) update(c *gin.Context) {
 	in.Phone = str("phone")
 	in.ParentPhone = str("parentPhone")
 	in.TeacherPhone = str("teacherPhone")
+	in.JambDate = str("jambDate")
+	if v, ok := raw["targetScore"]; ok {
+		in.TargetScoreSet = true
+		if f, ok := v.(float64); ok {
+			n := int(f)
+			in.TargetScore = &n
+		}
+	}
 	if subs, ok := raw["subjects"].([]any); ok {
 		in.HasSubjects = true
 		in.Subjects = []string{}

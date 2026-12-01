@@ -47,11 +47,13 @@ type Student struct {
 	Suspended         bool     `json:"suspended"`
 	MissedStreak      int      `json:"missedStreak"`
 	JoinedAt          *string  `json:"joinedAt"`
+	JambDate          *string  `json:"jambDate"`
+	TargetScore       *int     `json:"targetScore"`
 }
 
 const studentCols = `id, name, nickname, year, email, phone, parent_phone,
 	teacher_phone, subjects, role, subscription_until,
-	free_attempts_used, coins, referral_no, suspended, missed_streak, joined_at`
+	free_attempts_used, coins, referral_no, suspended, missed_streak, joined_at, jamb_date, target_score`
 
 func scanStudent(row interface {
 	Scan(...any) error
@@ -66,6 +68,7 @@ func scanStudent(row interface {
 		&st.Phone, &st.ParentPhone, &st.TeacherPhone,
 		&subjects, &st.Role, &subUntil,
 		&st.FreeAttemptsUsed, &st.Coins, &referralNo, &st.Suspended, &st.MissedStreak, &joinedT,
+		&st.JambDate, &st.TargetScore,
 	)
 	if err != nil {
 		return st, err
@@ -101,14 +104,17 @@ func (s *Service) Get(ctx context.Context, id string) (Student, error) {
 }
 
 type UpdateInput struct {
-	Nickname     *string  `json:"nickname"`
-	Email        *string  `json:"email"`
-	Phone        *string  `json:"phone"`
-	ParentPhone  *string  `json:"parentPhone"`
-	TeacherPhone *string  `json:"teacherPhone"`
-	Subjects     []string `json:"subjects"`
-	Name         *string  `json:"name"`
-	HasSubjects  bool
+	Nickname       *string  `json:"nickname"`
+	Email          *string  `json:"email"`
+	Phone          *string  `json:"phone"`
+	ParentPhone    *string  `json:"parentPhone"`
+	TeacherPhone   *string  `json:"teacherPhone"`
+	Subjects       []string `json:"subjects"`
+	Name           *string  `json:"name"`
+	JambDate       *string  `json:"jambDate"`
+	TargetScore    *int     `json:"targetScore"`
+	TargetScoreSet bool     `json:"-"`
+	HasSubjects    bool
 }
 
 // Update applies owner-editable profile fields and syncs the public profile.
@@ -167,6 +173,16 @@ func (s *Service) Update(ctx context.Context, id string, in UpdateInput) (Studen
 	}
 	if in.TeacherPhone != nil {
 		add("teacher_phone", phones.Normalize(*in.TeacherPhone))
+	}
+	if in.JambDate != nil {
+		add("jamb_date", *in.JambDate)
+	}
+	if in.TargetScoreSet {
+		if in.TargetScore != nil {
+			add("target_score", *in.TargetScore)
+		} else {
+			add("target_score", nil)
+		}
 	}
 	_ = newName
 	if in.HasSubjects {
