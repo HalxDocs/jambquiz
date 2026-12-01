@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import { pendingRef, clearPendingRef } from '../lib/referral'
 import {
   registerStudent,
   verifyAdminSession,
@@ -30,7 +31,7 @@ export default function Auth({ setView, setStudent, setAdminAuthed, defaultMode,
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [nickname, setNickname] = useState('')
-  const [referrer, setReferrer] = useState('')
+  const [referrer, setReferrer] = useState(() => pendingRef())
   const [year, setYear] = useState(String(new Date().getFullYear()))
   const [email, setEmail] = useState('')
   const [adminPw, setAdminPw] = useState('')
@@ -200,7 +201,7 @@ export default function Auth({ setView, setStudent, setAdminAuthed, defaultMode,
         parentPhone: '',
         teacherPhone: '',
         subjects: [],
-        referredBy: referrer.trim(),
+        referredBy: referrer.trim() || pendingRef(),
         joinedAt: new Date().toISOString(),
       })
       if (!saved) { setErr('This name is already registered. Please lock in.'); setLoading(false); setRegistering(false); return }
@@ -213,6 +214,7 @@ export default function Auth({ setView, setStudent, setAdminAuthed, defaultMode,
       useUserNotificationStore.getState().setPushSubscription(null)
       setStudentUid(saved.id)
       setStudent(saved)
+      clearPendingRef()
       setRegistering(false)
       // Send welcome SMS in background (non-blocking)
       try {

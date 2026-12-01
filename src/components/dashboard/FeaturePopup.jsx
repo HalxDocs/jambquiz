@@ -20,7 +20,7 @@ const FEATURES = [
   {
     icon: HashtagIcon,
     title: 'Your number = free coins',
-    body: 'Every student now has a referral number (check your Coins page). Share it — anyone who registers with it gets you +50 coins.',
+    body: 'Every student has an invite link (check your Coins page). Anyone who registers with it gets you +50 coins and a free week — and they get a free week too.',
   },
 ]
 

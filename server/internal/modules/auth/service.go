@@ -244,10 +244,17 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (Student, stri
 		if err := tx.QueryRow(ctx,
 			`SELECT id, coins FROM students WHERE referral_no = $1 LIMIT 1`, rb,
 		).Scan(&refID, &refCoins); err == nil && refID != createdID {
-			if _, err := tx.Exec(ctx, `UPDATE students SET coins = coins + $1, updated_at = now() WHERE id = $2`, coinsOnReferral, refID); err == nil {
+			// referrer: +coins and a free week, never shortening longer access
+			if _, err := tx.Exec(ctx, `UPDATE students SET coins = coins + $1,
+				subscription_until = GREATEST(COALESCE(subscription_until, now()), now()) + interval '7 days',
+				updated_at = now() WHERE id = $2`, coinsOnReferral, refID); err == nil {
 				tx.Exec(ctx, `INSERT INTO coin_ledger (id, student_id, uid, delta, reason, ref)
 					VALUES ($1,$2,'',$3,'referral',$4)`, ids.New(), refID, coinsOnReferral, createdID)
 			}
+			// referred student: a free week on top of their trial
+			tx.Exec(ctx, `UPDATE students SET
+				subscription_until = GREATEST(COALESCE(subscription_until, now()), now()) + interval '7 days',
+				updated_at = now() WHERE id = $1`, createdID)
 		}
 	}
 

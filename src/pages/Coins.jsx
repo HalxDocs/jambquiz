@@ -4,12 +4,13 @@ import { SparklesIcon, UserGroupIcon, CheckmarkCircle02Icon, Share01Icon, Coins0
 import { apiPost } from '../lib/api'
 import { getCoinBalance, listCoinPacks, createCoinsCheckout, listenPayments, updateStudent } from '../store/useStore'
 import { useToastStore } from '../store/toast'
+import { inviteLink } from '../lib/referral'
 import SEO from '../components/seo/SEO'
 import Receipt from '../components/payments/Receipt'
 
 const EARN_ROWS = [
   { icon: SparklesIcon, title: 'Sign up', desc: 'Join 274Lab', coins: '+20 coins' },
-  { icon: UserGroupIcon, title: 'Invite 1 friend', desc: 'They register with your number', coins: '+50 coins' },
+  { icon: UserGroupIcon, title: 'Invite 1 friend', desc: 'They register with your link — you both get a free week', coins: '+50 coins' },
   { icon: CheckmarkCircle02Icon, title: 'Complete 1 test', desc: 'Finish a weekly test', coins: '+10 coins' },
   { icon: Share01Icon, title: 'Share result', desc: 'Share your score after a test', coins: '+5 coins' },
 ]
@@ -138,11 +139,12 @@ export default function Coins({ student, setStudent, setView }) {
 
   const referralNo = student?.referralNo || '…'
 
+  const inviteUrl = inviteLink(referralNo)
   const copyReferral = async () => {
-    const text = `Join me start practicing bit by bit for JAMB on 274Lab and use my number ${referralNo} when you register - you get +20 coins and I get +50! https://www.274lab.com/`
+    const text = `Join me practising for JAMB on 274Lab. We both get a FREE week + coins when you register with my link! ${inviteUrl}`
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'Join 274Lab', text })
+        await navigator.share({ title: 'Join 274Lab', text, url: inviteUrl })
       } else if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(text)
         useToastStore.getState().showToast('Invite copied — share it!', 'success')
@@ -194,11 +196,11 @@ export default function Coins({ student, setStudent, setView }) {
               <HugeiconsIcon icon={Coins01Icon} size={32} color="#F5C518" /> {balance ?? '—'}
             </p>
             <p className="text-[11px] text-[#888] font-label mt-2">
-              Your referral number: <span className="text-white font-bold text-sm tracking-widest">{referralNo}</span>
+              Your invite link: <span className="text-white font-bold text-sm break-all">{inviteUrl}</span>
             </p>
             <button onClick={copyReferral}
               className="mt-3 bg-white text-[#111] text-xs font-bold font-label px-4 py-2 rounded-xl hover:bg-neutral-200 active:scale-95 transition-all">
-              Invite a friend → +50 coins
+              Invite a friend → both get a free week + coins
             </button>
           </div>
 
