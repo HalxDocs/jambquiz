@@ -25,6 +25,17 @@ export async function updateSquad(studentId, squad) {
 }
 
 
+
+export async function getQuests() {
+  const res = await apiGet('/api/quests')
+  return res
+}
+
+export async function claimQuest(questId) {
+  const res = await apiPost('/api/quests/claim', { questId })
+  return res
+}
+
 export async function getStreak() {
   const res = await apiGet('/api/coins/streak')
   return res

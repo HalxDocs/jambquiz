@@ -22,6 +22,8 @@ func RegisterRoutes(r *gin.Engine, pool *pgxpool.Pool, secret string) {
 	r.GET("/api/coins/packs", h.packs)
 	r.POST("/api/coins/squad", auth, h.squad)
 	r.GET("/api/coins/streak", auth, h.streak)
+	r.GET("/api/quests", auth, h.quests)
+	r.POST("/api/quests/claim", auth, h.claimQuest)
 	r.POST("/api/coins/streak/protect", auth, h.protectStreak)
 	r.POST("/api/coins/lifeline", auth, h.lifeline)
 	r.POST("/api/coins/peek-status", auth, h.peekStatus)
@@ -331,4 +333,37 @@ func (h *Handler) protectStreak(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true, "streak": st})
+}
+
+func (h *Handler) quests(c *gin.Context) {
+	if unavailable(c, h.svc) {
+		return
+	}
+	sid := middleware.Current(c).ID
+	qs, err := h.svc.DailyQuests(c.Request.Context(), sid, time.Now().UTC())
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "quests": qs})
+}
+
+func (h *Handler) claimQuest(c *gin.Context) {
+	if unavailable(c, h.svc) {
+		return
+	}
+	var in struct {
+		QuestID string `json:"questId"`
+	}
+	if err := c.ShouldBindJSON(&in); err != nil || in.QuestID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"ok": false, "error": "invalid body"})
+		return
+	}
+	sid := middleware.Current(c).ID
+	coins, err := h.svc.ClaimQuest(c.Request.Context(), sid, in.QuestID, time.Now().UTC())
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "coins": coins})
 }
