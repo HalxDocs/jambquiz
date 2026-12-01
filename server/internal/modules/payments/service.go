@@ -24,7 +24,17 @@ import (
 const (
 	SubscriptionPrice = 800
 	ResumePrice       = 800
+	// AcceleratePrice is the one-time February–April plan.
+	AcceleratePrice = 4000
 )
+
+// accelerateUntil is the last instant the one-time Accelerate Plan covers.
+// The JAMB exam period ends in April, so the plan stops there rather than
+// rolling on indefinitely.
+var accelerateUntil = time.Date(2027, time.April, 30, 23, 59, 59, 0, time.FixedZone("WAT", 3600))
+
+// accelerateStartsAt is when the one-time plan goes on sale.
+var accelerateStartsAt = time.Date(2027, time.February, 1, 0, 0, 0, 0, time.FixedZone("WAT", 3600))
 
 var defaultPacks = []CoinPack{
 	{ID: "pack5", Coins: 5, PriceNGN: 250},
@@ -43,7 +53,7 @@ var (
 	ErrUnauthorized  = errors.New("unauthorized")
 )
 
-var paystackRefRe = regexp.MustCompile(`^274L-(SUB|RES|COIN)-[a-zA-Z0-9_-]+-\d+$`)
+var paystackRefRe = regexp.MustCompile(`^274L-(SUB|RES|COIN|ACC)-[a-zA-Z0-9_-]+-\d+$`)
 
 type Config struct {
 	PaystackSecret       string
@@ -72,6 +82,15 @@ func computeExpiry(current *time.Time, months int) time.Time {
 		anchor = *current
 	}
 	return anchor.AddDate(0, months, 0)
+}
+
+// accelerateExpiry returns the later of the student's current access and the
+// end of the Accelerate Plan window, so buying it never shortens access.
+func accelerateExpiry(current *time.Time) time.Time {
+	if current != nil && current.After(accelerateUntil) {
+		return *current
+	}
+	return accelerateUntil
 }
 
 type Payment struct {
@@ -108,8 +127,14 @@ func (s *Service) CreatePaystack(ctx context.Context, studentID, payType, packID
 	if s.cfg.PaystackSecret == "" {
 		return out, ErrNotConfigured
 	}
-	if payType != "subscription" && payType != "resume" && payType != "coins" {
+	if payType != "subscription" && payType != "resume" && payType != "coins" && payType != "accelerate" {
 		return out, ErrBadInput
+	}
+	if payType == "accelerate" {
+		now := time.Now().UTC()
+		if now.Before(accelerateStartsAt) || now.After(accelerateUntil) {
+			return out, ErrBadInput
+		}
 	}
 	name, _, email, _, err := s.student(ctx, studentID)
 	if err != nil {
@@ -121,6 +146,9 @@ func (s *Service) CreatePaystack(ctx context.Context, studentID, payType, packID
 	if payType == "resume" {
 		amountNGN = ResumePrice
 		tag = "RES"
+	} else if payType == "accelerate" {
+		amountNGN = AcceleratePrice
+		tag = "ACC"
 	} else if payType == "coins" {
 		pack, ok := s.coinPack(ctx, packID)
 		if !ok {
@@ -319,6 +347,8 @@ func (s *Service) fulfillPaystack(ctx context.Context, reference string, data *p
 	expected := SubscriptionPrice
 	if mapType == "resume" {
 		expected = ResumePrice
+	} else if mapType == "accelerate" {
+		expected = AcceleratePrice
 	} else if mapType == "coins" {
 		if mapPrice == nil || *mapPrice <= 0 {
 			return FulfillResult{}, ErrBadInput
@@ -366,10 +396,16 @@ func (s *Service) fulfillPaystack(ctx context.Context, reference string, data *p
 	}
 	payID := ids.New()
 	switch mapType {
-	case "subscription":
-		iso := computeExpiry(stSub, 1)
-		isostr := iso.Format(time.RFC3339)
+	case "subscription", "accelerate":
+		var iso time.Time
 		pay.Type = "subscription"
+		if mapType == "accelerate" {
+			iso = accelerateExpiry(stSub)
+			pay.Type = "accelerate"
+		} else {
+			iso = computeExpiry(stSub, 1)
+		}
+		isostr := iso.Format(time.RFC3339)
 		pay.ExtendsTo = &isostr
 		if _, err := tx.Exec(ctx, `UPDATE students SET subscription_until=$1, updated_at=now() WHERE id=$2`, iso, freshStudent); err != nil {
 			return FulfillResult{}, err
@@ -768,7 +804,7 @@ func (s *Service) SyncPaystack(ctx context.Context) (synced, skipped, failed int
 			continue
 		}
 		var hasMap bool
-		_ = s.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM paystackCheckouts WHERE reference=$1)`, ref).Scan(&hasMap)
+		_ = s.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM paystack_checkouts WHERE reference=$1)`, ref).Scan(&hasMap)
 		if !hasMap {
 			meta, _ := trx["metadata"].(map[string]any)
 			sid, _ := meta["studentId"].(string)
@@ -783,6 +819,8 @@ func (s *Service) SyncPaystack(ctx context.Context) (synced, skipped, failed int
 				typ = "subscription"
 				if strings.Contains(ref, "-COIN-") {
 					typ = "coins"
+				} else if strings.Contains(ref, "-ACC-") {
+					typ = "accelerate"
 				}
 			}
 			var exists bool
@@ -796,7 +834,7 @@ func (s *Service) SyncPaystack(ctx context.Context) (synced, skipped, failed int
 			if p, ok := meta["priceNgn"].(float64); ok {
 				price = int(p)
 			}
-			if _, err := s.pool.Exec(ctx, `INSERT INTO paystackCheckouts
+			if _, err := s.pool.Exec(ctx, `INSERT INTO paystack_checkouts
 				(reference, student_id, type, coins, price_ngn, status) VALUES ($1,$2,$3,$4,$5,'PENDING')`,
 				ref, sid, typ, intOrNil(int(coins), typ == "coins"), intOrNil(price, true)); err != nil {
 				failed++

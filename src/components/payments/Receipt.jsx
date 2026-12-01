@@ -7,6 +7,7 @@ export function receiptTitle(payment) {
   const t = payment?.type || ''
   if (t === 'coin_purchase' || t === 'coins') return `+${payment?.coins || 0} Coins`
   if (t === 'account_resume' || t === 'resume') return 'Account Reactivation'
+  if (t === 'accelerate') return 'Accelerate Plan — Feb to April'
   return 'Subscription — 1 Month'
 }
 

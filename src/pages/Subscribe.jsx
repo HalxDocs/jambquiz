@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { apiPost } from '../lib/api'
-import { listenPayments, getAccessStatus, SUBSCRIPTION_PRICE_NGN, getStudentById, updateStudent, logEvent } from '../store/useStore'
+import { listenPayments, getAccessStatus, SUBSCRIPTION_PRICE_NGN, ACCELERATE_PRICE_NGN, ACCELERATE_UNTIL, isAccelerateAvailable, getStudentById, updateStudent, logEvent } from '../store/useStore'
 import Receipt from '../components/payments/Receipt'
 
 import SEO from '../components/seo/SEO'
@@ -13,9 +13,12 @@ export default function Subscribe({ student, setStudent, setView }) {
   const [history, setHistory] = useState([])
   const [email, setEmail] = useState(student.email || '')
   const [viewingReceipt, setViewingReceipt] = useState(null)
+  const [plan, setPlan] = useState('consistency')
   const paystackVerifying = useRef(false)
   const PAYSTACK_KEY = (import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || '').trim()
   const [verifyNote, setVerifyNote] = useState('')
+  const accelerateAvailable = isAccelerateAvailable()
+  const planPrice = plan === 'accelerate' ? ACCELERATE_PRICE_NGN : SUBSCRIPTION_PRICE_NGN
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
   // Verify a Paystack reference against the server, polling a few times so a
@@ -88,7 +91,14 @@ export default function Subscribe({ student, setStudent, setView }) {
     if (fresh) setStudent(fresh)
   }
 
-  const applyOptimisticActive = () => {
+  const applyOptimisticActive = (planType = 'consistency') => {
+    if (planType === 'accelerate') {
+      const until = new Date(ACCELERATE_UNTIL)
+      const current = student.subscriptionUntil ? new Date(student.subscriptionUntil) : null
+      const target = current && current > until ? current : until
+      setStudent({ ...student, subscriptionUntil: target.toISOString() })
+      return
+    }
     const base = student.subscriptionUntil && new Date(student.subscriptionUntil).getTime() > Date.now()
       ? new Date(student.subscriptionUntil)
       : new Date()
@@ -98,17 +108,20 @@ export default function Subscribe({ student, setStudent, setView }) {
   }
 
   const finalizePayment = async (target, data) => {
-    // Optimistic: show Active immediately without waiting for Firestore propagation
-    applyOptimisticActive()
     const pay = data?.payment || null
     const isResume = target.includes('-RES-')
-    setSuccess(isResume ? 'Payment received — account reactivated!' : 'Payment received — access extended by 1 month!')
+    const isAccelerate = target.includes('-ACC-') || pay?.type === 'accelerate'
+    // Optimistic: show Active immediately without waiting for Firestore propagation
+    applyOptimisticActive(isAccelerate ? 'accelerate' : 'consistency')
+    setSuccess(isResume ? 'Payment received — account reactivated!' : isAccelerate
+      ? 'Payment received — daily tests unlocked through April!'
+      : 'Payment received — access extended by 1 month!')
     setSuccessInfo({
       reference: target,
       email: pay?.email || email || student.email || '',
-      amount: pay?.amount || SUBSCRIPTION_PRICE_NGN,
+      amount: pay?.amount || (isAccelerate ? ACCELERATE_PRICE_NGN : SUBSCRIPTION_PRICE_NGN),
       method: pay?.method || 'paystack',
-      type: pay?.type || (isResume ? 'account_resume' : 'subscription'),
+      type: pay?.type || (isResume ? 'account_resume' : isAccelerate ? 'accelerate' : 'subscription'),
       paidAt: pay?.paidAt || new Date().toISOString(),
       extendsTo: pay?.extendsTo || '',
       studentName: student.name || '',
@@ -142,8 +155,9 @@ export default function Subscribe({ student, setStudent, setView }) {
 
     // ── Paystack (only gateway) ──────────────────────────────────────
     try {
+      const payType = plan === 'accelerate' ? 'accelerate' : 'subscription'
       const callbackUrl = window.location.origin + '/'
-      const result = await apiPost('/api/payments/paystack/create', { studentId: student.id, type: 'subscription', callbackUrl })
+      const result = await apiPost('/api/payments/paystack/create', { studentId: student.id, type: payType, callbackUrl })
       const { authorization_url, reference } = result
       if (authorization_url && reference) {
         try { localStorage.setItem('pending_paystack_ref', reference) } catch {}
@@ -156,9 +170,9 @@ export default function Subscribe({ student, setStudent, setView }) {
             const handler = window.PaystackPop.setup({
               key: PAYSTACK_KEY,
               email: cleanEmail,
-              amount: SUBSCRIPTION_PRICE_NGN * 100,
+              amount: planPrice * 100,
               ref: reference,
-              metadata: { studentId: student.id, type: 'subscription' },
+              metadata: { studentId: student.id, type: payType },
               callback: async (resp) => {
                 setPaying(true)
                 setErr('')
@@ -278,16 +292,39 @@ export default function Subscribe({ student, setStudent, setView }) {
         {/* Pay card */}
         <div className="bg-white border border-[#EBEBEB] rounded-2xl p-5 mb-4">
           <p className="text-xs font-bold text-[#888] uppercase tracking-wide font-label mb-2">Plan</p>
+          {accelerateAvailable && (
+            <div className="grid grid-cols-2 gap-2 mb-4">
+              {[
+                { id: 'consistency', label: 'Consistency', price: SUBSCRIPTION_PRICE_NGN, note: 'per month · Aug – Feb' },
+                { id: 'accelerate', label: 'Accelerate', price: ACCELERATE_PRICE_NGN, note: 'one-time · Feb – Apr' },
+              ].map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setPlan(p.id)}
+                  className={`text-left rounded-xl border p-3 transition-all ${
+                    plan === p.id ? 'border-[#111] bg-[#FAFAF9]' : 'border-[#E5E5E5] hover:border-[#CCC]'
+                  }`}
+                >
+                  <p className="text-[11px] font-bold text-[#111] font-display">{p.label}</p>
+                  <p className="text-base font-bold text-[#111] font-display mt-0.5">₦{p.price.toLocaleString()}</p>
+                  <p className="text-[9px] text-[#888] font-label mt-0.5">{p.note}</p>
+                </button>
+              ))}
+            </div>
+          )}
           <div className="flex items-end gap-1.5 mb-1">
-            <span className="text-4xl font-bold text-[#111] font-display">₦{SUBSCRIPTION_PRICE_NGN.toLocaleString()}</span>
-            <span className="text-sm text-[#888] mb-1.5 font-label">/ month</span>
+            <span className="text-4xl font-bold text-[#111] font-display">₦{planPrice.toLocaleString()}</span>
+            <span className="text-sm text-[#888] mb-1.5 font-label">{plan === 'accelerate' ? 'one-time' : '/ month'}</span>
           </div>
           <p className="text-xs text-[#888] font-label mb-4">
-            Full access to weekly tests, corrections, and topic videos.
+            {plan === 'accelerate'
+              ? `Every scheduled test, corrections, and topics through 30 April 2027.`
+              : 'Full access to scheduled tests, corrections, and topic videos.'}
           </p>
 
           <ul className="text-xs text-[#555] font-body space-y-1.5 mb-4">
-            <li>✓ Saturday & Sunday weekly quizzes</li>
+            <li>✓ Every scheduled quiz — daily from February</li>
             <li>• Learn something everyday with 247chops</li>
             <li>✓ Corrections, explanations, retakes</li>
             <li>✓ Topic videos & study guides</li>
@@ -328,7 +365,9 @@ export default function Subscribe({ student, setStudent, setView }) {
                 : 'bg-[#111] text-white hover:bg-[#222] active:scale-[0.99]'
             }`}
           >
-            {paying ? (verifyNote || 'Opening payment…') : status.status === 'active' ? 'Extend by 1 month →' : `Pay ₦${SUBSCRIPTION_PRICE_NGN.toLocaleString()} →`}
+            {paying ? (verifyNote || 'Opening payment…') : plan === 'accelerate'
+              ? `Pay ₦${ACCELERATE_PRICE_NGN.toLocaleString()} once →`
+              : status.status === 'active' ? 'Extend by 1 month →' : `Pay ₦${SUBSCRIPTION_PRICE_NGN.toLocaleString()} →`}
           </button>
 
           <p className="text-[10px] text-[#AAA] text-center mt-3 font-label">

@@ -483,7 +483,7 @@ export default function Home({ setView, setHomeMode, setHomeTab }) {
             />
             <div className="grid sm:grid-cols-3 gap-5 max-w-3xl mx-auto">
               {[
-                { num: '1', title: 'Diagnose', period: 'Aug – Feb', desc: 'Weekly tests to identify strengths and weaknesses.' },
+                { num: '1', title: 'Diagnose', period: 'Aug – Feb', desc: 'Weekly tests, then daily from February, to find strengths and weaknesses.' },
                 { num: '2', title: 'Discipline', period: 'Always', desc: 'Choose an accountability partner.' },
                 { num: '3', title: 'Patch', period: 'Mar – Apr', desc: 'Targeted key points on weak topics.' },
               ].map((step, i) => (
@@ -520,7 +520,7 @@ export default function Home({ setView, setHomeMode, setHomeTab }) {
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {[
-                { icon: BookOpen01Icon, title: 'Weekly Mock Tests', desc: 'Every Saturday & Sunday at 5PM. Real JAMB-style questions with instant grading and detailed feedback.', color: 'bg-amber-500/10 text-amber-400' },
+                { icon: BookOpen01Icon, title: 'Scheduled Mock Tests', desc: 'Weekends until February, then every scheduled day at 5PM. Real JAMB-style questions with instant grading and detailed feedback.', color: 'bg-amber-500/10 text-amber-400' },
                 { icon: Target01Icon, title: 'Weak Spot Analysis', desc: 'Automatically identifies your weak subjects and serves targeted revision content until you improve.', color: 'bg-purple-500/10 text-purple-400' },
                 { icon: HeartAddIcon, title: 'Expert Mentorship', desc: 'Add parents or teachers as accountability partners. They receive weekly SMS reports on your progress.', color: 'bg-blue-500/10 text-blue-400' },
                 { icon: RankingIcon, title: 'Live Leaderboard', desc: 'Compete with thousands of students. Track your rank, consistency, and improvement in real time.', color: 'bg-emerald-500/10 text-emerald-400' },
@@ -588,10 +588,11 @@ export default function Home({ setView, setHomeMode, setHomeTab }) {
                   <span className="text-lg text-neutral-400 font-label font-normal">₦</span>800
                   <span className="text-xs text-neutral-500 font-label font-normal">/month</span>
                 </p>
-                <p className="text-[10px] text-neutral-500 font-label mt-1">Cancel anytime</p>
+                <p className="text-[10px] text-neutral-500 font-label mt-1">Or ₦4,000 once for February – April</p>
                 <ul className="mt-5 space-y-2.5 flex-1">
                   {[
                     'Everything in Free',
+                    'Daily tests from February',
                     'SMS accountability reports',
                     'Expert mentor pairing',
                     'Priority support',

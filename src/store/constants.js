@@ -16,6 +16,18 @@ const WEEKS = Array.from({ length: 26 }, (_, i) => `Week ${i + 1}`)
 
 const SUBSCRIPTION_PRICE_NGN = 800
 
+// One-time February–April plan. From February the daily tests unlock with
+// either plan, but Accelerate covers the whole exam run in one payment.
+const ACCELERATE_PRICE_NGN = 4000
+const ACCELERATE_STARTS_AT = '2027-02-01T00:00:00+01:00'
+const ACCELERATE_UNTIL = '2027-04-30T23:59:59+01:00'
+
+function isAccelerateAvailable(now = new Date()) {
+  const t = new Date(now).getTime()
+  const start = new Date(ACCELERATE_STARTS_AT).getTime()
+  return !Number.isNaN(t) && !Number.isNaN(start) && t >= start
+}
+
 // Lifelines (Ask a GOAT / Peek a Friend / 50-50 + squad picker) are live
 // from Week 6 onward — current week included.
 const LIFELINES_START_WEEK_NUM = 6
@@ -52,4 +64,4 @@ function computeCardLevel(weeklyMedals) {
   return Math.min(pairs, 3)
 }
 
-export { SUBJECTS, WEEKS, SUBSCRIPTION_PRICE_NGN, LIFELINES_ENABLED, LIFELINES_START_WEEK_NUM, isLifelinesEnabled, RANK_TIERS, CARD_YELLOW_1, CARD_YELLOW_2, CARD_RED, computeCardLevel }
+export { SUBJECTS, WEEKS, SUBSCRIPTION_PRICE_NGN, ACCELERATE_PRICE_NGN, ACCELERATE_STARTS_AT, ACCELERATE_UNTIL, isAccelerateAvailable, LIFELINES_ENABLED, LIFELINES_START_WEEK_NUM, isLifelinesEnabled, RANK_TIERS, CARD_YELLOW_1, CARD_YELLOW_2, CARD_RED, computeCardLevel }
