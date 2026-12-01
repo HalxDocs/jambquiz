@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { apiGetPublic, apiPost } from '../lib/api'
+import { apiGetPublic, apiPostPublic } from '../lib/api'
 import SEO from '../components/seo/SEO'
 
 // Public no-login JAMB diagnostic. Lead magnet + SEO. Server grades.
@@ -35,7 +35,7 @@ export default function Diagnostic() {
     setLoading(true)
     try {
       const answers = questions.map((q) => ({ questionId: q.id, answer: picks[q.id] ?? -1 }))
-      const res = await apiPost('/api/diagnostic/grade', { answers })
+      const res = await apiPostPublic('/api/diagnostic/grade', { answers })
       setResult(res?.result || null); setStage('result')
     } catch (e) { setErr(e?.message || 'Could not grade') } finally { setLoading(false) }
   }
