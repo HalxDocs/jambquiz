@@ -23,6 +23,8 @@ func RegisterRoutes(r *gin.Engine, pool *pgxpool.Pool, secret, paystackSecret st
 	r.PATCH("/api/teacher/details", auth, teacherOnly, h.details)
 	r.PATCH("/api/teacher/phone", auth, teacherOnly, h.phone)
 	r.GET("/api/teacher/pioneer", auth, teacherOnly, h.pioneer)
+	r.GET("/api/teacher/licenses", auth, teacherOnly, h.listLicenses)
+	r.POST("/api/admin/school-licenses", auth, admin, h.createLicense)
 
 	r.GET("/api/admin/teachers", auth, admin, h.adminOverview)
 	r.POST("/api/admin/teachers/pioneer", auth, admin, h.makePioneer)
@@ -187,4 +189,33 @@ func (h *Handler) deleteTeacher(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+func (h *Handler) listLicenses(c *gin.Context) {
+	u := middleware.Current(c)
+	list, err := h.svc.ListLicenses(c.Request.Context(), u.ID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"ok": false, "error": "internal error"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "licenses": list})
+}
+
+func (h *Handler) createLicense(c *gin.Context) {
+	var in struct {
+		TeacherID string `json:"teacherId"`
+		School    string `json:"school"`
+		Term      string `json:"term"`
+		Seats     int    `json:"seats"`
+	}
+	if err := c.ShouldBindJSON(&in); err != nil || in.TeacherID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"ok": false, "error": "invalid body"})
+		return
+	}
+	l, err := h.svc.CreateLicense(c.Request.Context(), in.TeacherID, in.School, in.Term, in.Seats)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"ok": false, "error": "internal error"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "license": l})
 }

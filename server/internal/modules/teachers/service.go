@@ -61,6 +61,10 @@ type Teacher struct {
 	CreatedAt         string  `json:"createdAt"`
 }
 
+func (s *Service) CreateLicense(ctx context.Context, teacherID, school, term string, seats int) (SchoolLicense, error) {
+	return CreateLicense(ctx, s.pool, teacherID, school, term, seats)
+}
+
 func (s *Service) get(ctx context.Context, id string) (Teacher, error) {
 	var t Teacher
 	var pioneerCode, referredBy *string
