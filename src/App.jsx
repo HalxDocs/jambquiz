@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import Home from './pages/Home'
+import CBT from './pages/CBT'
 import Diagnostic from './pages/Diagnostic'
 import Sponsor from './pages/Sponsor'
 import Auth from './pages/Auth'
@@ -313,12 +314,14 @@ export default function App() {
 
   const sponsorMode = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('sponsor')
   const diagnosticMode = typeof window !== 'undefined' && (window.location.pathname === '/diagnostic' || new URLSearchParams(window.location.search).has('diagnostic'))
+  const cbtMode = typeof window !== 'undefined' && (window.location.pathname === '/cbt' || new URLSearchParams(window.location.search).has('cbt'))
 
   return (
     <div className="min-h-screen bg-[#F8F8F7]">
       <ErrorBoundary>
         {(view === 'sponsor' || sponsorMode) && <Sponsor />}
         {(view === 'diagnostic' || diagnosticMode) && <Diagnostic />}
+        {(view === 'cbt' || cbtMode) && <CBT student={student} />}
         {view === 'landing' && (
         <Home setView={setView} setHomeMode={setHomeMode} setHomeTab={setHomeTab} />
       )}
