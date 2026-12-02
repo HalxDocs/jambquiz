@@ -24,6 +24,8 @@ func RegisterRoutes(r *gin.Engine, pool *pgxpool.Pool, secret string) {
 	r.GET("/api/coins/streak", auth, h.streak)
 	r.GET("/api/quests", auth, h.quests)
 	r.POST("/api/quests/claim", auth, h.claimQuest)
+	r.POST("/api/friends", auth, h.pairFriend)
+	r.GET("/api/friends/streak", auth, h.friendStreaks)
 	r.POST("/api/coins/streak/protect", auth, h.protectStreak)
 	r.POST("/api/coins/lifeline", auth, h.lifeline)
 	r.POST("/api/coins/peek-status", auth, h.peekStatus)
@@ -366,4 +368,34 @@ func (h *Handler) claimQuest(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true, "coins": coins})
+}
+
+func (h *Handler) pairFriend(c *gin.Context) {
+	if unavailable(c, h.svc) {
+		return
+	}
+	var in struct {
+		FriendID string `json:"friendId"`
+	}
+	if err := c.ShouldBindJSON(&in); err != nil || in.FriendID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"ok": false, "error": "invalid body"})
+		return
+	}
+	if err := h.svc.PairFriend(c.Request.Context(), middleware.Current(c).ID, in.FriendID); err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+func (h *Handler) friendStreaks(c *gin.Context) {
+	if unavailable(c, h.svc) {
+		return
+	}
+	list, err := h.svc.FriendStreaks(c.Request.Context(), middleware.Current(c).ID, time.Now().UTC())
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "friends": list})
 }

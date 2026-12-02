@@ -31,6 +31,17 @@ export async function getQuests() {
   return res
 }
 
+
+export async function pairFriend(friendId) {
+  const res = await apiPost('/api/friends', { friendId })
+  return res
+}
+
+export async function getFriendStreaks() {
+  const res = await apiGet('/api/friends/streak')
+  return res
+}
+
 export async function claimQuest(questId) {
   const res = await apiPost('/api/quests/claim', { questId })
   return res

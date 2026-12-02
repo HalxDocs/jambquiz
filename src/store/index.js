@@ -16,7 +16,7 @@ export { load, save } from './db'
 
 export { normalizeTopic, setTopics, getTopics, listenTopics } from './topics'
 
-export { LIFELINE_COST, LIFELINE_USES_PER_TEST, getCoinBalance, listCoinPacks, shareResult, updateSquad, useLifeline, peekStatus, createCoinsCheckout, getStreak, protectStreak, getQuests, claimQuest } from './coins'
+export { LIFELINE_COST, LIFELINE_USES_PER_TEST, getCoinBalance, listCoinPacks, shareResult, updateSquad, useLifeline, peekStatus, createCoinsCheckout, getStreak, protectStreak, getQuests, claimQuest, pairFriend, getFriendStreaks } from './coins'
 
 export { sanitizeGoat, weekGoatDocId, listGoats, createGoat, updateGoat, deleteGoat, getWeekGoats, setWeekGoats } from './goats'
 

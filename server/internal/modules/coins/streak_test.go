@@ -89,3 +89,21 @@ func mustTime(s string) (t time.Time) {
 	t, _ = time.Parse(time.RFC3339, s)
 	return
 }
+
+func TestSharedStreak(t *testing.T) {
+	a := mk("2026-12-03", "2026-12-04", "2026-12-05")
+	b := mk("2026-12-03", "2026-12-04") // not today
+	// today not both → count back from yesterday; 12-04 both, 12-03 both → 2
+	if got := sharedStreak(a, b, "2026-12-05"); got != 2 {
+		t.Fatalf("want 2 got %d", got)
+	}
+	// both today → includes today
+	b["2026-12-05"] = true
+	if got := sharedStreak(a, b, "2026-12-05"); got != 3 {
+		t.Fatalf("want 3 got %d", got)
+	}
+	// no overlap
+	if got := sharedStreak(mk("2026-12-05"), mk("2026-12-04"), "2026-12-05"); got != 0 {
+		t.Fatalf("want 0 got %d", got)
+	}
+}
