@@ -35,6 +35,7 @@ func RegisterRoutes(r *gin.Engine, pool *pgxpool.Pool, secret string) {
 	r.GET("/api/admin/stats", auth, admin, h.adminStats)
 	r.GET("/api/admin/growth", auth, admin, h.growth)
 	r.POST("/api/admin/boards/recompute", auth, admin, h.recompute)
+	r.POST("/api/admin/boards/league/payout", auth, admin, h.leaguePayout)
 }
 
 func unavailable(c *gin.Context, svc *Service) bool {
@@ -333,4 +334,16 @@ func (h *Handler) league(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true, "week": key, "league": list, "me": me})
+}
+
+func (h *Handler) leaguePayout(c *gin.Context) {
+	if unavailable(c, h.svc) {
+		return
+	}
+	granted, err := h.svc.PayoutLeague(c.Request.Context(), time.Now().UTC())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"ok": false, "error": "internal error"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "granted": granted})
 }
