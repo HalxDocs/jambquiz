@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { apiGetPublic, apiPostPublic } from '../lib/api'
 import SEO from '../components/seo/SEO'
+import { downloadWeek } from '../lib/offlineCache'
+import { useToastStore } from '../store/toast'
 
 const DEFAULT_SUBJECTS = ['Mathematics', 'English Language', 'Physics', 'Chemistry']
 const PER_SUBJECT = 10
@@ -89,6 +91,7 @@ export default function CBT({ student }) {
               <h1 className="text-2xl font-bold text-[#111] font-display mb-2">JAMB CBT mock</h1>
               <p className="text-sm text-[#888] font-label mb-1">{subjects.join(' · ')}</p>
               <p className="text-xs text-[#999] font-label mb-4">{PER_SUBJECT} questions/subject · {TOTAL_SECONDS / 60} min · timed</p>
+              <button onClick={async () => { try { const p = await downloadWeek(week.current, subjects); setErr(''); useToastStore.getState().showToast(`Saved ${p.questions.length} for offline`, 'success') } catch { setErr('Could not download for offline') } }} className="w-full mb-2 bg-white border border-[#EBEBEB] text-[#111] rounded-xl py-2.5 text-xs font-bold font-display">⬇ Download for offline</button>
               <button onClick={start} disabled={loading} className="w-full bg-[#111] text-white rounded-xl py-3.5 text-sm font-bold font-display disabled:opacity-50">
                 {loading ? 'Loading…' : 'Start timed mock'}
               </button>

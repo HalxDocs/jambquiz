@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import Home from './pages/Home'
+import Offline from './pages/Offline'
 import CBT from './pages/CBT'
 import Diagnostic from './pages/Diagnostic'
 import Sponsor from './pages/Sponsor'
@@ -322,6 +323,7 @@ export default function App() {
         {(view === 'sponsor' || sponsorMode) && <Sponsor />}
         {(view === 'diagnostic' || diagnosticMode) && <Diagnostic />}
         {(view === 'cbt' || cbtMode) && <CBT student={student} />}
+        {view === 'offline' && <Offline />}
         {view === 'landing' && (
         <Home setView={setView} setHomeMode={setHomeMode} setHomeTab={setHomeTab} />
       )}
