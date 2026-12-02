@@ -4,8 +4,6 @@ import (
 	"context"
 	"sort"
 	"time"
-
-	"github.com/274lab/server/pkg/ids"
 )
 
 var watLeague = time.FixedZone("WAT", 3600)
@@ -132,84 +130,11 @@ ORDER BY xp DESC`
 	for i := range out {
 		out[i].Rank = i + 1
 		out[i].Tier = leagueTier(out[i].XP)
-		switch i {
-		case 0:
-			out[i].Reward = 100
-		case 1:
-			out[i].Reward = 50
-		case 2:
-			out[i].Reward = 25
-		}
 	}
 	return out, nil
 }
 
 // League returns this week's XP league + movement vs last week, and `me`.
-
-// PayoutLeague snapshots the just-finished ISO week into leagues and grants
-// top-3 coins once per student (idempotent via rewarded flag).
-func (s *Service) PayoutLeague(ctx context.Context, now time.Time) (granted int, err error) {
-	start, end, _ := weekBounds(now)
-	// use previous completed week
-	prevStart, prevEnd := start.AddDate(0, 0, -7), end.AddDate(0, 0, -7)
-	_, pw := prevStart.ISOWeek()
-	key := isoKey(prevStart.Year(), pw)
-	cur, err := s.weeklyXP(ctx, prevStart, prevEnd)
-	if err != nil {
-		return 0, err
-	}
-	tx, err := s.pool.Begin(ctx)
-	if err != nil {
-		return 0, err
-	}
-	defer tx.Rollback(ctx)
-	for _, e := range cur {
-		var reward int
-		switch e.Rank {
-		case 1:
-			reward = 100
-		case 2:
-			reward = 50
-		case 3:
-			reward = 25
-		}
-		// snapshot
-		if _, err := tx.Exec(ctx, `INSERT INTO leagues (student_id, week, tier, rank, xp, updated_at)
-			VALUES ($1,$2,$3,$4,$5,now())
-			ON CONFLICT (student_id, week) DO UPDATE SET tier=$3, rank=$4, xp=$5, updated_at=now()`,
-			e.StudentID, key, e.Tier, e.Rank, e.XP); err != nil {
-			return 0, err
-		}
-		if reward == 0 {
-			continue
-		}
-		// grant once
-		var already bool
-		_ = tx.QueryRow(ctx, `SELECT rewarded FROM leagues WHERE student_id=$1 AND week=$2`, e.StudentID, key).Scan(&already)
-		if already {
-			continue
-		}
-		var uid string
-		_ = tx.QueryRow(ctx, `SELECT COALESCE(uid,'') FROM students WHERE id=$1`, e.StudentID).Scan(&uid)
-		if _, err := tx.Exec(ctx, `UPDATE students SET coins = coins + $1, updated_at=now() WHERE id=$2`, reward, e.StudentID); err != nil {
-			return 0, err
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO coin_ledger (id, student_id, uid, delta, reason, ref)
-			VALUES ($1,$2,$3,$4,'league',$5)`, lid(), e.StudentID, uid, reward, key); err != nil {
-			return 0, err
-		}
-		if _, err := tx.Exec(ctx, `UPDATE leagues SET rewarded=true WHERE student_id=$1 AND week=$2`, e.StudentID, key); err != nil {
-			return 0, err
-		}
-		granted++
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return 0, err
-	}
-	return granted, nil
-}
-
-func lid() string { return ids.New() }
 
 func (s *Service) League(ctx context.Context, now time.Time, selfID string) (list []LeagueEntry, me *LeagueEntry, key string, err error) {
 	start, end, key := weekBounds(now)
