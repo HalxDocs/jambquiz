@@ -22,6 +22,7 @@ func RegisterRoutes(r *gin.Engine, pool *pgxpool.Pool, secret string) {
 	admin := middleware.RequireRole("admin")
 	r.POST("/api/analytics/log", auth, h.log)
 	r.GET("/api/admin/usage", auth, admin, h.usage)
+	r.GET("/api/admin/aha", auth, admin, h.aha)
 }
 
 func (h *Handler) log(c *gin.Context) {
@@ -158,4 +159,42 @@ func rangeCutoff(rangeKey string) *time.Time {
 		return nil
 	}
 	return &t
+}
+
+// aha returns a funnel over usage_logs for the conversion measurement.
+func (h *Handler) aha(c *gin.Context) {
+	if h.pool == nil {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"ok": false, "error": "database unavailable"})
+		return
+	}
+	cutoff := rangeCutoff(c.Query("range"))
+	ctx := c.Request.Context()
+	countDistinct := func(event string) int {
+		var n int
+		_ = h.pool.QueryRow(ctx, `SELECT COUNT(DISTINCT student_id) FROM usage_logs WHERE event_type=$1 AND created_at >= $2`, event, cutoff).Scan(&n)
+		return n
+	}
+	mock := countDistinct("mock_completed")
+	paywall := countDistinct("paywall_view")
+	purchase := countDistinct("purchase")
+	// purchasers who had at least one mock_completed before their first paywall_view
+	var ahaToPaid int
+	_ = h.pool.QueryRow(ctx, `
+WITH m AS (SELECT student_id, MIN(created_at) t FROM usage_logs WHERE event_type='mock_completed' GROUP BY student_id),
+     w AS (SELECT student_id, MIN(created_at) t FROM usage_logs WHERE event_type='paywall_view' GROUP BY student_id),
+     p AS (SELECT DISTINCT student_id FROM usage_logs WHERE event_type='purchase' AND created_at >= $1)
+SELECT COUNT(*) FROM p JOIN m USING(student_id) LEFT JOIN w USING(student_id)
+WHERE m.t >= $1 AND (w.t IS NULL OR m.t <= w.t)`, cutoff).Scan(&ahaToPaid)
+	c.JSON(http.StatusOK, gin.H{"ok": true, "funnel": gin.H{
+		"mockCompleted": mock, "paywallView": paywall, "purchase": purchase,
+		"mockToPaywallRate": rate(paywall, mock), "paywallToPurchaseRate": rate(purchase, paywall),
+		"ahaMockBeforePaywallToPaid": ahaToPaid,
+	}})
+}
+
+func rate(n, d int) float64 {
+	if d == 0 {
+		return 0
+	}
+	return float64(n) / float64(d)
 }

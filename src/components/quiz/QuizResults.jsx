@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { normalizeTopic, shareResult } from '../../store/useStore'
+import { useState, useEffect } from 'react'
+import { normalizeTopic, shareResult, logEvent } from '../../store/useStore'
 import { useToastStore } from '../../store/toast'
 import { safeUrl } from '../../lib/safeUrl'
 import { runAutopsy } from '../../lib/weakTopicAutopsy'
@@ -15,6 +15,7 @@ export default function QuizResults({
   onViewResults,
 }) {
   const [expandedSubject, setExpandedSubject] = useState(null)
+  useEffect(() => { const sid = allResults?.[0]?.studentId; if (sid) logEvent(sid, 'mock_completed', { total, max: (allResults || []).length * 100 }) }, [])
   const [autopsyOpen, setAutopsyOpen] = useState(false)
   const [autopsyCopied, setAutopsyCopied] = useState(false)
   const [sharing, setSharing] = useState(false)

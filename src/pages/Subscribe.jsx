@@ -42,7 +42,7 @@ export default function Subscribe({ student, setStudent, setView }) {
     throw lastErr
   }
 
-  useEffect(() => { logEvent(student.id, 'page_view', { page: 'subscribe' }) }, [])
+  useEffect(() => { logEvent(student.id, 'page_view', { page: 'subscribe' }); logEvent(student.id, 'paywall_view', {}) }, [])
 
   useEffect(() => {
     const unsub = listenPayments((all) => {
@@ -126,6 +126,7 @@ export default function Subscribe({ student, setStudent, setView }) {
       extendsTo: pay?.extendsTo || '',
       studentName: student.name || '',
     })
+    logEvent(student.id, 'purchase', { type: pay?.type || (isResume ? 'account_resume' : isAccelerate ? 'accelerate' : 'subscription'), amount: pay?.amount || (isAccelerate ? ACCELERATE_PRICE_NGN : SUBSCRIPTION_PRICE_NGN) })
     try { localStorage.removeItem('pending_paystack_ref') } catch { /* non-fatal */ }
     // Clean the URL so a refresh does not re-verify
     try {
