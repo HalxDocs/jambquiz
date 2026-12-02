@@ -316,6 +316,7 @@ export default function App() {
   const sponsorMode = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('sponsor')
   const diagnosticMode = typeof window !== 'undefined' && (window.location.pathname === '/diagnostic' || new URLSearchParams(window.location.search).has('diagnostic'))
   const cbtMode = typeof window !== 'undefined' && (window.location.pathname === '/cbt' || new URLSearchParams(window.location.search).has('cbt'))
+  const offlineMode = typeof window !== 'undefined' && (window.location.pathname === '/offline' || new URLSearchParams(window.location.search).has('offline'))
 
   return (
     <div className="min-h-screen bg-[#F8F8F7]">
@@ -323,7 +324,7 @@ export default function App() {
         {(view === 'sponsor' || sponsorMode) && <Sponsor />}
         {(view === 'diagnostic' || diagnosticMode) && <Diagnostic />}
         {(view === 'cbt' || cbtMode) && <CBT student={student} />}
-        {view === 'offline' && <Offline />}
+        {(view === 'offline' || offlineMode) && <Offline />}
         {view === 'landing' && (
         <Home setView={setView} setHomeMode={setHomeMode} setHomeTab={setHomeTab} />
       )}

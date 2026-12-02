@@ -92,6 +92,7 @@ export default function CBT({ student }) {
               <p className="text-sm text-[#888] font-label mb-1">{subjects.join(' · ')}</p>
               <p className="text-xs text-[#999] font-label mb-4">{PER_SUBJECT} questions/subject · {TOTAL_SECONDS / 60} min · timed</p>
               <button onClick={async () => { try { const p = await downloadWeek(week.current, subjects); setErr(''); useToastStore.getState().showToast(`Saved ${p.questions.length} for offline`, 'success') } catch { setErr('Could not download for offline') } }} className="w-full mb-2 bg-white border border-[#EBEBEB] text-[#111] rounded-xl py-2.5 text-xs font-bold font-display">⬇ Download for offline</button>
+              <a href="/offline" className="block text-[10px] text-[#888] font-label mt-1 mb-1">View offline downloads →</a>
               <button onClick={start} disabled={loading} className="w-full bg-[#111] text-white rounded-xl py-3.5 text-sm font-bold font-display disabled:opacity-50">
                 {loading ? 'Loading…' : 'Start timed mock'}
               </button>
