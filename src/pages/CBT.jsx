@@ -12,6 +12,7 @@ export default function CBT({ student }) {
   const [stage, setStage] = useState('intro') // intro | exam | result
   const [questions, setQuestions] = useState([]) // [{...q, subject}]
   const [answers, setAnswers] = useState({}) // id -> answer
+  const answersRef = useRef({})
   const [activeSubject, setActiveSubject] = useState(subjects[0])
   const [secondsLeft, setSecondsLeft] = useState(TOTAL_SECONDS)
   const [result, setResult] = useState(null)
@@ -34,7 +35,7 @@ export default function CBT({ student }) {
       }))
       const flat = lists.flat()
       if (!flat.length) throw new Error('No questions for this week yet.')
-      setQuestions(flat); setAnswers({}); setSecondsLeft(TOTAL_SECONDS); setActiveSubject(subjects[0]); setStage('exam')
+      setQuestions(flat); setAnswers({}); answersRef.current = {}; setSecondsLeft(TOTAL_SECONDS); setActiveSubject(subjects[0]); setStage('exam')
     } catch (e) { setErr(e?.message || 'Could not start') } finally { setLoading(false) }
   }
 
@@ -54,13 +55,13 @@ export default function CBT({ student }) {
   const subjectQuestions = useMemo(() => questions.filter((q) => q.subject === activeSubject), [questions, activeSubject])
   const answeredCount = Object.keys(answers).length
 
-  const choose = (qid, ans) => setAnswers((a) => ({ ...a, [qid]: ans }))
+  const choose = (qid, ans) => setAnswers((a) => { const n = { ...a, [qid]: ans }; answersRef.current = n; return n })
 
   const finish = async () => {
     clearInterval(timerRef.current)
     setLoading(true)
     try {
-      const payload = questions.map((q) => ({ questionId: q.id, answer: answers[q.id] ?? -1 }))
+      const payload = questions.map((q) => ({ questionId: q.id, answer: answersRef.current[q.id] ?? -1 }))
       const res = await apiPostPublic('/api/diagnostic/grade', { answers: payload })
       const r = res?.result || null
       // per-subject breakdown
