@@ -43,7 +43,7 @@ const GROUPS = [
       {
         icon: StarIcon,
         title: 'Patches',
-        desc: 'Revisit weak topics, retake missed questions, and lock in knowledge. Free for everyone, on every plan.',
+        desc: 'Revisit weak topics and retake questions from tests you took — free. Catch-up topics from tests you missed unlock with any paid plan.',
         join: true,
         cta: 'Start free',
         color: 'bg-orange-500/10 text-orange-400',
@@ -306,7 +306,7 @@ export default function Features({ setView, setHomeMode, setHomeTab }) {
                 <div className="flex-1">
                   <h2 className="text-lg font-bold text-white font-display">Simple pricing</h2>
                   <p className="text-xs text-neutral-400 font-body mt-1.5 leading-relaxed">
-                    Free forever with Patches included. Consistency is ₦800/month, or Accelerate is ₦4,000 once for February – April.
+                    Patches are free for tests you took. Consistency is ₦800/month, or Accelerate is ₦3,000 once for February – April.
                   </p>
                 </div>
                 <div className="flex gap-3">

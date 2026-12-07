@@ -405,6 +405,11 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
   const todaySubjectsAttempted = scores.filter((s) => s.week === currentWeek && new Date(s.date).toDateString() === new Date().toDateString()).map((s) => s.subject)
   const hasAttemptedAllSubjects = (student?.subjects?.length || 0) > 0 && (student.subjects || []).every((sub) => todaySubjectsAttempted.includes(sub))
 
+  // Patches are free for tests the student actually sat. Catch-up topics from
+  // tests they missed (latecomers) need an active paid plan.
+  const hasPaidPlan = getAccessStatus(student).status === 'active'
+  const hasTakenTest = (scores || []).some((s) => s?.subject && s?.week)
+
   const getBestBySubject = () => { const best = {}; (scores || []).forEach((s) => { if (!best[s.subject] || s.score > best[s.subject].score) best[s.subject] = s }); return best }
   const getTotalScore = () => { const best = getBestBySubject(); const subjects = Object.values(best); if (subjects.length < 4) return null; const top4 = subjects.slice(0, 4); return { total: top4.reduce((a, s) => a + s.score, 0), totalOut: top4.reduce((a, s) => a + (s.outOf || 100), 0) } }
   const getSubjectScore = (sub) => getBestBySubject()[sub] || null
@@ -433,7 +438,9 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
         previousWeeks.forEach((week) => {
           const key = revisionTopicKey(sub, week)
           if (!best[key]) {
-            best[key] = { subject: sub, week, score: 0, outOf: 100 }
+            // `missing: true` marks a test the student never sat. Those are
+            // catch-up topics and need a paid plan; attempted mistakes are free.
+            best[key] = { subject: sub, week, score: 0, outOf: 100, missing: true }
           }
         })
       })
@@ -446,24 +453,25 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
   }, [scores, currentWeek, student?.subjects])
   const currentWeekWeakKeyPoints = weakSubjects.flatMap((sub) => { const topic = normalizeTopic(weekTopics[sub]); if (!topic?.keyPoints) return []; return topic.keyPoints.filter((kp) => kp?.trim()).map((kp) => ({ subject: sub, point: kp })) })
 
-  // Revision queue — includes missing previous weeks for late registrants (12 subjects = 3 tests)
+  // Revision queue — includes missing previous weeks for late registrants (12 subjects = 3 tests).
+  // Unpaid students only revise topics from tests they actually took.
   const revisionBatch = useMemo(() => {
     const allScores = [...(scores || [])]
     const currentIdx = WEEKS?.indexOf(currentWeek ?? 'Week 1') ?? 0
-    if (currentIdx > 0 && student?.subjects?.length) {
+    if (hasPaidPlan && currentIdx > 0 && student?.subjects?.length) {
       const previousWeeks = WEEKS.slice(0, currentIdx)
       ;(student?.subjects || []).forEach((sub) => {
         previousWeeks.forEach((week) => {
           const key = revisionTopicKey(sub, week)
           const exists = allScores.some((s) => revisionTopicKey(s.subject, s.week) === key)
           if (!exists) {
-            allScores.push({ subject: sub, week, score: 0, outOf: 100 })
+            allScores.push({ subject: sub, week, score: 0, outOf: 100, missing: true })
           }
         })
       })
     }
     return getCurrentRevisionBatch(allScores)
-  }, [scores, currentWeek, student?.subjects])
+  }, [scores, currentWeek, student?.subjects, hasPaidPlan])
 
 
   // Fetch key points from revision batch topics (may span different weeks)
@@ -518,11 +526,20 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
     return () => { active = false }
   }, [failedTopics])
 
-  const patchTopics = failedTopics.map((t) => ({ ...t, topicName: patchTopicNames[revisionTopicKey(t.subject, t.week)] || t.week }))
+  const patchTopics = failedTopics.map((t) => ({
+    ...t,
+    topicName: patchTopicNames[revisionTopicKey(t.subject, t.week)] || t.week,
+    // Late/missed tests are visible so the student sees what to catch up on,
+    // but the corrections stay locked until they have an active plan.
+    locked: !!t.missing && !hasPaidPlan,
+  }))
+  const lockedPatchCount = patchTopics.filter((t) => t.locked).length
 
   const handleOpenPatchesModal = () => { setShowPatchesModal(true) }
   const handleConfirmPatches = () => {
-    const subjects = [...new Set((failedTopics || []).map((t) => t.subject))]
+    // Only subscribe notifications to topics the student can actually open.
+    const usable = (failedTopics || []).filter((t) => !(t.missing && !hasPaidPlan))
+    const subjects = [...new Set(usable.map((t) => t.subject))]
     const notifySubjects = subjects.length > 0 ? subjects : ((weakSubjects || []).length > 0 ? weakSubjects : (student?.subjects || []))
     setPatchesActive(true); localStorage.setItem('patches_active', '1'); localStorage.setItem('patches_selected_subjects', JSON.stringify(notifySubjects))
     setSelectedPatchSubjectsLocal(notifySubjects); useUserNotificationStore.getState().setSelectedPatchSubjects(notifySubjects); useUserNotificationStore.getState().setPatchesActive(true)
@@ -530,8 +547,14 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
     saveNotificationStateToFirestore(student.id, { patchesActive: true, selectedPatchSubjects: notifySubjects, seenPoints: useUserNotificationStore.getState().seenPoints, currentCycleIndex: useUserNotificationStore.getState().currentCycleIndex, lastNotifiedAt: useUserNotificationStore.getState().lastNotifiedAt })
   }
   const handleOpenPatchTopics = () => setShowPatchTopics(true)
-  const handleTopicCorrection = (item) => { setSelectedSubjectDetail(item.subject); setView('subject-detail') }
-  const handleTopicRetake = (item) => { if (setRetakeData) { setRetakeData({ subject: item.subject, week: item.week, questions: item.questions }); setView('quiz') } }
+  const handleTopicCorrection = (item) => {
+    if (item.locked) { setView('subscribe'); return }
+    setSelectedSubjectDetail(item.subject); setView('subject-detail')
+  }
+  const handleTopicRetake = (item) => {
+    if (item.locked) { setView('subscribe'); return }
+    if (setRetakeData) { setRetakeData({ subject: item.subject, week: item.week, questions: item.questions }); setView('quiz') }
+  }
   const handleDeactivatePatches = () => {
     setPatchesActive(false); localStorage.removeItem('patches_active'); localStorage.removeItem('patches_selected_subjects')
     useUserNotificationStore.getState().setPatchesActive(false); useUserNotificationStore.getState().setSelectedPatchSubjects([])
@@ -539,7 +562,11 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
   }
 
   const P = patchesActive ? { bg: 'bg-red-700', hoverBg: 'hover:bg-red-800', textColor: 'text-red-700' } : { bg: 'bg-[#111]', hoverBg: 'hover:bg-[#222]', textColor: 'text-[#111]' }
-  const patchesUnlocked = (() => { const now = new Date(); return now >= new Date(2027, 1, 14) })()
+  // Patches exist to retake a test you sat. A latecomer with missed tests can
+  // still open Patches to see the catch-up list, but those rows stay locked
+  // until they have a paid plan.
+  const patchesAvailable = hasTakenTest || failedTopics.length > 0
+  const patchesBlockedReason = !patchesAvailable ? 'Take a test first — patches are for retaking a test you sat' : ''
 
   if (!student?.id || typeof student !== 'object') {
     return <div className="min-h-screen bg-[#F8F8F7] flex items-center justify-center p-8"><div className="bg-white border border-[#EBEBEB] rounded-2xl p-8 text-center max-w-sm">
@@ -617,6 +644,7 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
       {showPatchesModal && (
         <PatchesModal
           topicCount={failedTopics.length}
+          lockedCount={lockedPatchCount}
           onConfirm={handleConfirmPatches}
           onCancel={() => setShowPatchesModal(false)}
         />
@@ -627,6 +655,7 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
           topics={patchTopics}
           onCorrection={handleTopicCorrection}
           onRetake={handleTopicRetake}
+          onSubscribe={() => { setShowPatchTopics(false); setView('subscribe') }}
           onClose={() => setShowPatchTopics(false)}
         />
       )}
@@ -731,13 +760,19 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
             </button>
           ) : (
             <>
-              <div className={`${!patchesUnlocked ? 'pointer-events-none' : ''}`}>
-                <button onClick={patchesUnlocked ? handleOpenPatchesModal : undefined} disabled={!patchesUnlocked}
-                  className={`w-full rounded-xl py-3.5 text-sm font-bold transition-all font-display inline-flex items-center justify-center gap-1.5 ${patchesUnlocked ? 'bg-[#111] text-white hover:bg-[#222] active:scale-[0.99]' : 'bg-[#F3F3F2] text-[#CCC] cursor-not-allowed opacity-50'}`}>
+              <div className={`${!patchesAvailable ? 'pointer-events-none' : ''}`}>
+                <button onClick={patchesAvailable ? handleOpenPatchesModal : undefined} disabled={!patchesAvailable}
+                  className={`w-full rounded-xl py-3.5 text-sm font-bold transition-all font-display inline-flex items-center justify-center gap-1.5 ${patchesAvailable ? 'bg-[#111] text-white hover:bg-[#222] active:scale-[0.99]' : 'bg-[#F3F3F2] text-[#CCC] cursor-not-allowed opacity-50'}`}>
                   <HugeiconsIcon icon={HeartAddIcon} size={16} color="currentColor" /> ACTIVATE MY PATCHES
                 </button>
               </div>
-              {!patchesUnlocked && <p className="text-center text-[10px] text-[#CCC] font-label mt-1.5">Unlocks on February 14, 2027</p>}
+              {!patchesAvailable && <p className="text-center text-[10px] text-[#CCC] font-label mt-1.5">{patchesBlockedReason}</p>}
+              {patchesAvailable && lockedPatchCount > 0 && (
+                <p className="text-center text-[10px] text-[#999] font-label mt-1.5">
+                  🔒 {lockedPatchCount} catch-up topic{lockedPatchCount === 1 ? '' : 's'} from missed tests —{' '}
+                  <button onClick={() => setView('subscribe')} className="font-bold text-red-600 hover:underline">pay to unlock</button>
+                </p>
+              )}
             </>
           )}
         </div>

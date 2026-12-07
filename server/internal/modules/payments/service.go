@@ -25,7 +25,7 @@ const (
 	SubscriptionPrice = 800
 	ResumePrice       = 800
 	// AcceleratePrice is the one-time February–April plan.
-	AcceleratePrice = 4000
+	AcceleratePrice = 3000
 )
 
 // accelerateUntil is the last instant the one-time Accelerate Plan covers.

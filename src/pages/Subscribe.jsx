@@ -328,6 +328,7 @@ export default function Subscribe({ student, setStudent, setView }) {
             <li>✓ Every scheduled quiz — daily from February</li>
             <li>• Learn something everyday with 247chops</li>
             <li>✓ Corrections, explanations, retakes</li>
+            <li>✓ Catch-up patches for tests you missed</li>
             <li>✓ Topic videos & study guides</li>
             <li>✓ Performance tracking</li>
           </ul>

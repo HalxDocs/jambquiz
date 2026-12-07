@@ -568,7 +568,7 @@ export default function Home({ setView, setHomeMode, setHomeTab }) {
             <SectionHeading
               label="Pricing"
               title="Start for free, upgrade when ready"
-              subtitle="No hidden fees. All core features are free — premium mentorship and SMS reports are optional."
+              subtitle="Start free. Pay only when you need daily tests or catch-up patches for tests you missed."
             />
 
             <div className="grid sm:grid-cols-2 gap-5 max-w-2xl mx-auto">
@@ -586,7 +586,7 @@ export default function Home({ setView, setHomeMode, setHomeTab }) {
                 </p>
                 <p className="text-[10px] text-neutral-600 font-label mt-1">Forever free</p>
                 <ul className="mt-5 space-y-2.5 flex-1">
-                  {['Weekly mock tests', 'Instant grading', 'Live leaderboard', 'Patches mode (always free)', 'Basic progress tracking'].map((f) => (
+                  {['Weekly mock tests', 'Instant grading', 'Live leaderboard', 'Patches for tests you took', 'Basic progress tracking'].map((f) => (
                     <li key={f} className="flex items-start gap-2 text-[11px] text-neutral-300 font-label">
                       <HugeiconsIcon icon={CheckmarkCircle02Icon} size={12} color="#16A34A" />
                       {f}
@@ -617,13 +617,14 @@ export default function Home({ setView, setHomeMode, setHomeTab }) {
                   <span className="text-lg text-neutral-400 font-label font-normal">₦</span>800
                   <span className="text-xs text-neutral-500 font-label font-normal">/month</span>
                 </p>
-                <p className="text-[10px] text-neutral-500 font-label mt-1">Or Accelerate — ₦4,000 once for February – April</p>
+                <p className="text-[10px] text-neutral-500 font-label mt-1">Or Accelerate — ₦3,000 once for February – April</p>
                 <ul className="mt-5 space-y-2.5 flex-1">
                   {[
                     'Everything in Free',
                     'Daily tests from February',
                     'SMS accountability reports',
                     'Weak-spot analysis',
+                    'Catch-up patches for missed tests',
                     'Exam countdown + target gap',
                     'Priority support',
                   ].map((f) => (
@@ -637,7 +638,7 @@ export default function Home({ setView, setHomeMode, setHomeTab }) {
                   onClick={() => { setHomeMode?.('register'); setView('home') }}
                   className="mt-6 w-full bg-white text-neutral-950 text-[11px] font-bold font-label py-2.5 rounded-xl hover:bg-neutral-200 transition-all"
                 >
-                  Join Premium
+                  Join Consistency
                 </button>
               </motion.div>
             </div>

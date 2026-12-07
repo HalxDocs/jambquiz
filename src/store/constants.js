@@ -18,7 +18,7 @@ const SUBSCRIPTION_PRICE_NGN = 800
 
 // One-time February–April plan. From February the daily tests unlock with
 // either plan, but Accelerate covers the whole exam run in one payment.
-const ACCELERATE_PRICE_NGN = 4000
+const ACCELERATE_PRICE_NGN = 3000
 const ACCELERATE_STARTS_AT = '2027-02-01T00:00:00+01:00'
 const ACCELERATE_UNTIL = '2027-04-30T23:59:59+01:00'
 

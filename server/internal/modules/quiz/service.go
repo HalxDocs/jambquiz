@@ -28,6 +28,9 @@ var (
 	ErrNoQuestions = errors.New("no questions available")
 	ErrNoSubjects  = errors.New("no subjects enrolled")
 	ErrNotSuccess  = errors.New("payment not successful yet")
+	// ErrCatchUpLocked is returned when an unpaid student tries to retake a
+	// test they never sat. Patches for tests actually attempted stay free.
+	ErrCatchUpLocked = errors.New("catch-up topics need an active plan")
 	// ErrAlreadyAttempted is returned when a student already submitted
 	// today's non-retake quiz. Retakes have their own path.
 	ErrAlreadyAttempted = errors.New("already attempted today")
@@ -255,6 +258,17 @@ func (s *Service) Start(ctx context.Context, authUID, studentID, week, retakeSub
 	}
 	if !isRetake && !windowOpen(qd, now) {
 		return out, ErrLocked
+	}
+	// Patches are free only for retaking a test that was actually sat. Pulling
+	// up a missed test's questions is catch-up access and needs a paid plan.
+	if isRetake && status.Status != "active" {
+		var attempted bool
+		_ = s.pool.QueryRow(ctx, `SELECT EXISTS(
+			SELECT 1 FROM scores WHERE student_id=$1 AND subject=$2 AND week=$3
+		)`, studentID, retakeSubject, week).Scan(&attempted)
+		if !attempted {
+			return out, ErrCatchUpLocked
+		}
 	}
 
 	subjects := enrolled

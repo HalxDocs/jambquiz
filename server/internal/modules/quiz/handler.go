@@ -40,7 +40,7 @@ func fail(c *gin.Context, err error) {
 		c.JSON(http.StatusForbidden, gin.H{"ok": false, "error": err.Error()})
 	case errors.Is(err, ErrLocked) || errors.Is(err, ErrExpired) || errors.Is(err, ErrSuspended) ||
 		errors.Is(err, ErrMalformed) || errors.Is(err, ErrNoSubjects) || errors.Is(err, ErrDeadline) ||
-		errors.Is(err, ErrAlreadyAttempted):
+		errors.Is(err, ErrAlreadyAttempted) || errors.Is(err, ErrCatchUpLocked):
 		c.JSON(http.StatusBadRequest, gin.H{"ok": false, "error": err.Error()})
 	case errors.Is(err, ErrRateLimited):
 		c.JSON(http.StatusTooManyRequests, gin.H{"ok": false, "error": err.Error()})

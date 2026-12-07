@@ -214,6 +214,10 @@ export default function Quiz({ student, setStudent, setView, setLastScore, retak
           setErrTitle('No Questions Yet')
           setErr(msg + ' — check back later or try another week.')
           setStep('error')
+        } else if (/catch-up/i.test(msg)) {
+          setErrTitle('Catch-up Topics Locked')
+          setErr('This is a test you missed. Patches for tests you took are free — activate a plan to unlock catch-up topics.')
+          setStep('error')
         } else if (/already attempted/i.test(msg)) {
           setErrTitle('Already Done Today')
           setErr("You've already submitted today's test. Come back on the next scheduled day.")
@@ -596,7 +600,7 @@ export default function Quiz({ student, setStudent, setView, setLastScore, retak
           <span className="text-3xl">⏰</span>
           <h2 className="text-xl font-bold text-[#111] font-display mt-3 mb-2">Free Trial Ended</h2>
           <p className="text-sm text-[#888] font-label mb-4">
-            You've used all 2 free quizzes. Subscribe for ₦800/month — or ₦4,000 once for February–April — to keep practicing and tracking your progress!
+            You've used all 2 free quizzes. Subscribe for ₦800/month — or ₦3,000 once for February–April — to keep practicing and tracking your progress!
           </p>
           <button onClick={() => setView('subscribe')} className="w-full bg-[#111] text-white rounded-xl py-3 text-sm font-bold font-display mb-2">
             Subscribe Now →
@@ -660,7 +664,7 @@ export default function Quiz({ student, setStudent, setView, setLastScore, retak
         <div className="bg-white border border-[#EBEBEB] rounded-2xl p-8 max-w-sm w-full text-center">
           <span className="text-3xl">🔒</span>
           <h2 className="text-xl font-bold text-[#111] font-display mt-3 mb-2">Access Expired</h2>
-          <p className="text-sm text-[#888] font-label mb-6">Your subscription has ended. Renew for ₦800/month, or unlock February–April for ₦4,000 once.</p>
+          <p className="text-sm text-[#888] font-label mb-6">Your subscription has ended. Renew for ₦800/month, or unlock February–April for ₦3,000 once.</p>
           <div className="flex gap-2">
             <button onClick={() => setView('dashboard')} className="flex-1 border border-[#E5E5E5] text-[#555] py-3 rounded-xl text-sm font-bold font-display">Back</button>
             <button onClick={() => setView('subscribe')} className="flex-1 bg-[#111] text-white py-3 rounded-xl text-sm font-bold font-display">Subscribe →</button>
@@ -732,6 +736,11 @@ export default function Quiz({ student, setStudent, setView, setLastScore, retak
               <button onClick={handleSubmitAll} disabled={submitting} className={`flex-1 rounded-xl py-3 text-sm font-bold font-display transition-colors ${submitting ? 'bg-[#EBEBEB] text-[#AAA]' : 'bg-green-600 text-white hover:bg-green-700'}`}>
                 {submitting ? 'Retrying…' : 'Try again ✓'}
               </button>
+            </div>
+          ) : errTitle === 'Catch-up Topics Locked' ? (
+            <div className="flex gap-2">
+              <button onClick={() => setView('dashboard')} className="flex-1 border border-[#E5E5E5] text-[#555] py-3 rounded-xl text-sm font-bold font-display">Back</button>
+              <button onClick={() => setView('subscribe')} className="flex-1 bg-[#111] text-white py-3 rounded-xl text-sm font-bold font-display">Unlock →</button>
             </div>
           ) : (
             <button onClick={() => setView('dashboard')} className="bg-[#111] text-white px-6 py-3 rounded-xl text-sm font-bold font-display">Back to Dashboard</button>
