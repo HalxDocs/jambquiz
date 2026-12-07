@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import Home from './pages/Home'
+import Features from './pages/Features'
 import Offline from './pages/Offline'
 import CBT from './pages/CBT'
 import Diagnostic from './pages/Diagnostic'
@@ -60,7 +61,15 @@ export default function App() {
   })()
 
   const teachersPath = typeof window !== 'undefined' && (window.location.pathname === '/teachers' || window.location.pathname.startsWith('/teachers/'))
-  const [view, setView] = useState(teachersPath ? 'landing' : (savedTeacherSession ? 'teacher-dashboard' : (savedSession ? 'dashboard' : 'landing')))
+  // Public standalone pages (?sponsor, ?diagnostic, ?cbt, ?offline, ?features or
+  // their own paths). They own the screen, so session restore must not route
+  // the visitor away to the dashboard underneath them.
+  const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
+  const publicPath = typeof window !== 'undefined' && (
+    ['/features', '/diagnostic', '/cbt', '/offline'].includes(window.location.pathname) ||
+    ['sponsor', 'diagnostic', 'cbt', 'offline', 'features'].some((k) => urlParams.has(k))
+  )
+  const [view, setView] = useState(publicPath ? 'landing' : (teachersPath ? 'landing' : (savedTeacherSession ? 'teacher-dashboard' : (savedSession ? 'dashboard' : 'landing'))))
   const [homeMode, setHomeMode] = useState('login')
   const [homeTab, setHomeTab] = useState('student')
   const theme = useThemeStore((s) => s.theme)
@@ -217,13 +226,13 @@ export default function App() {
       if (s.kind === 'admin') {
         setAdminAuthed(true)
         try { localStorage.setItem('jamb_admin', '1') } catch {}
-        setView((v) => (v === 'landing' || v === 'home' ? 'admin' : v))
+        if (!publicPath) setView((v) => (v === 'landing' || v === 'home' ? 'admin' : v))
       } else if (s.kind === 'teacher') {
         getTeacherByUid().then((t) => {
           if (cancelled || !t) return
           setTeacherState(t)
           try { localStorage.setItem(TEACHER_SESSION_KEY, JSON.stringify(t)) } catch {}
-          if (!isRegistering()) {
+          if (!isRegistering() && !publicPath) {
             setView((v) => (v === 'landing' || v === 'home' ? 'teacher-dashboard' : v))
           }
         })
@@ -232,7 +241,7 @@ export default function App() {
         setStudent(s.profile)
         // During registration the Supporters step is in charge of routing;
         // don't yank the new user to the dashboard and flash it briefly.
-        if (!isRegistering()) {
+        if (!isRegistering() && !publicPath) {
           setView((v) => (v === 'landing' || v === 'home' ? 'dashboard' : v))
         }
       }
@@ -313,10 +322,12 @@ export default function App() {
     }
   }
 
-  const sponsorMode = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('sponsor')
-  const diagnosticMode = typeof window !== 'undefined' && (window.location.pathname === '/diagnostic' || new URLSearchParams(window.location.search).has('diagnostic'))
-  const cbtMode = typeof window !== 'undefined' && (window.location.pathname === '/cbt' || new URLSearchParams(window.location.search).has('cbt'))
-  const offlineMode = typeof window !== 'undefined' && (window.location.pathname === '/offline' || new URLSearchParams(window.location.search).has('offline'))
+  const sponsorMode = typeof window !== 'undefined' && urlParams.has('sponsor')
+  const diagnosticMode = typeof window !== 'undefined' && (window.location.pathname === '/diagnostic' || urlParams.has('diagnostic'))
+  const cbtMode = typeof window !== 'undefined' && (window.location.pathname === '/cbt' || urlParams.has('cbt'))
+  const offlineMode = typeof window !== 'undefined' && (window.location.pathname === '/offline' || urlParams.has('offline'))
+  const featuresMode = typeof window !== 'undefined' && (window.location.pathname === '/features' || urlParams.has('features'))
+  const publicMode = sponsorMode || diagnosticMode || cbtMode || offlineMode || featuresMode
 
   return (
     <div className="min-h-screen bg-[#F8F8F7]">
@@ -325,7 +336,10 @@ export default function App() {
         {(view === 'diagnostic' || diagnosticMode) && <Diagnostic />}
         {(view === 'cbt' || cbtMode) && <CBT student={student} />}
         {(view === 'offline' || offlineMode) && <Offline />}
-        {view === 'landing' && (
+        {(view === 'features' || featuresMode) && (
+          <Features setView={setView} setHomeMode={setHomeMode} setHomeTab={setHomeTab} />
+        )}
+        {view === 'landing' && !publicMode && (
         <Home setView={setView} setHomeMode={setHomeMode} setHomeTab={setHomeTab} />
       )}
       {view === 'intro' && (

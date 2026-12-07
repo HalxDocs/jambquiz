@@ -5,6 +5,22 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://fitness-gym-fc040.web.app/features</loc>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://fitness-gym-fc040.web.app/diagnostic</loc>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://fitness-gym-fc040.web.app/cbt</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://fitness-gym-fc040.web.app/offline</loc>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://fitness-gym-fc040.web.app/intro</loc>
     <priority>0.8</priority>
   </url>

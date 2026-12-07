@@ -15,6 +15,7 @@ export default function Offline() {
       <SEO title="Offline practice" />
       <div className="min-h-screen bg-[#F8F8F7] px-4 py-8">
         <div className="max-w-md mx-auto">
+          <a href="/" className="inline-flex items-center gap-1 text-[11px] text-[#888] hover:text-[#111] font-label mb-4 transition-colors">← Back home</a>
           <h1 className="text-2xl font-bold text-[#111] font-display mb-1">Offline practice</h1>
           <p className="text-[11px] text-[#999] font-label mb-4">Downloaded questions you can read + practise without internet. Grading needs to be online.</p>
 

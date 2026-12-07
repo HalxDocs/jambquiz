@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { HugeiconsIcon } from '@hugeicons/react'
 import {
-  BookOpen01Icon, Notification01Icon, RankingIcon,
-  Target01Icon, ArrowRight01Icon,
+  ArrowRight01Icon,
+  ChartLineData01Icon, CheckListIcon,
+  CloudServerIcon, Timer01Icon,
   StarIcon, CheckmarkCircle02Icon,
   Rocket01Icon,
   Mail01Icon, HeartAddIcon,
@@ -278,27 +279,6 @@ function RealDashboardMockup() {
 }
 
 /* ───────────────────────────────────────────────
-   Reusable Feature Card
-   ─────────────────────────────────────────────── */
-function FeatureCard({ icon, title, desc, color, index }) {
-  return (
-    <motion.div
-      initial={{ y: 30, opacity: 0 }}
-      whileInView={{ y: 0, opacity: 1 }}
-      viewport={{ once: true, margin: '-40px' }}
-      transition={{ duration: 0.5, delay: index * 0.08, ease: [0.25, 0.46, 0.45, 0.94] }}
-      className="group bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 hover:bg-neutral-800/50 hover:border-neutral-700 transition-all duration-300"
-    >
-      <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color} mb-4 group-hover:scale-110 transition-transform duration-300`}>
-        <HugeiconsIcon icon={icon} size={20} color="currentColor" />
-      </div>
-      <h3 className="text-sm font-bold text-white font-display">{title}</h3>
-      <p className="text-xs text-neutral-400 font-body leading-relaxed mt-1.5">{desc}</p>
-    </motion.div>
-  )
-}
-
-/* ───────────────────────────────────────────────
    Section Heading
    ─────────────────────────────────────────────── */
 function SectionHeading({ label, title, subtitle }) {
@@ -391,7 +371,8 @@ export default function Home({ setView, setHomeMode, setHomeTab }) {
           </motion.a>
 
           <div className="hidden md:flex items-center gap-8">
-            <a href="#features" className="text-xs text-neutral-400 hover:text-white font-label transition-colors">Features</a>
+            <a href="#tools" className="text-xs text-neutral-400 hover:text-white font-label transition-colors">Free Tools</a>
+            <a href="/features" className="text-xs text-neutral-400 hover:text-white font-label transition-colors">Features</a>
             <a href="#pricing" className="text-xs text-neutral-400 hover:text-white font-label transition-colors">Pricing</a>
           </div>
 
@@ -449,14 +430,14 @@ export default function Home({ setView, setHomeMode, setHomeTab }) {
                 >
                   Start Free
                 </motion.button>
-                <motion.button
+                <motion.a
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.97 }}
-                  onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}
-                  className="bg-neutral-900 border border-neutral-800 text-neutral-300 text-sm font-bold font-label px-7 py-3 rounded-xl hover:border-neutral-600 hover:text-white transition-all"
+                  href="/features"
+                  className="bg-neutral-900 border border-neutral-800 text-neutral-300 text-sm font-bold font-label px-7 py-3 rounded-xl hover:border-neutral-600 hover:text-white transition-all text-center"
                 >
                   See Features
-                </motion.button>
+                </motion.a>
               </div>
 
               <motion.div
@@ -511,26 +492,72 @@ export default function Home({ setView, setHomeMode, setHomeTab }) {
           </div>
         </section>
 
-        {/* ─── Features ─── */}
-        <section id="features" className="relative py-20 sm:py-28">
+        {/* ─── Free Tools (links to dedicated pages) ─── */}
+        <section id="tools" className="relative py-20 sm:py-28">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
             <SectionHeading
-              label="Features"
-              title="Everything you need to score higher"
-              subtitle="Built specifically for JAMB candidates who want to track progress and improve week over week."
+              label="Try It Now"
+              title="Free tools, no sign-up"
+              subtitle="Each tool opens on its own page, so the homepage stays simple."
             />
 
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid sm:grid-cols-3 gap-5 max-w-4xl mx-auto">
               {[
-                { icon: BookOpen01Icon, title: 'Scheduled Mock Tests', desc: 'Weekends until February, then every scheduled day at 5PM. Real JAMB-style questions with instant grading and detailed feedback.', color: 'bg-amber-500/10 text-amber-400' },
-                { icon: Target01Icon, title: 'Weak Spot Analysis', desc: 'Automatically identifies your weak subjects and serves targeted revision content until you improve.', color: 'bg-purple-500/10 text-purple-400' },
-                { icon: HeartAddIcon, title: 'Expert Mentorship', desc: 'Add parents or teachers as accountability partners. They receive weekly SMS reports on your progress.', color: 'bg-blue-500/10 text-blue-400' },
-                { icon: RankingIcon, title: 'Live Leaderboard', desc: 'Compete with thousands of students. Track your rank, consistency, and improvement in real time.', color: 'bg-emerald-500/10 text-emerald-400' },
-                { icon: Notification01Icon, title: 'Smart Notifications', desc: 'Daily key points and quiz reminders via push notifications and SMS. Never miss a test.', color: 'bg-rose-500/10 text-rose-400' },
-                { icon: StarIcon, title: 'Patch & Retake', desc: 'Activate Patches mode to revisit weak topics, retake missed questions, and lock in your knowledge.', color: 'bg-orange-500/10 text-orange-400' },
-              ].map((f, i) => (
-                <FeatureCard key={f.title} icon={f.icon} title={f.title} desc={f.desc} color={f.color} index={i} />
+                {
+                  icon: ChartLineData01Icon,
+                  title: 'JAMB Readiness Check',
+                  desc: '10 real questions and an honest projected score in 2 minutes.',
+                  href: '/diagnostic',
+                  cta: 'Check my level',
+                  color: 'bg-amber-500/10 text-amber-400',
+                },
+                {
+                  icon: Timer01Icon,
+                  title: 'CBT Mock Practice',
+                  desc: 'A timed, 4-subject mock on a real JAMB CBT-style screen.',
+                  href: '/cbt',
+                  cta: 'Practise CBT',
+                  color: 'bg-purple-500/10 text-purple-400',
+                },
+                {
+                  icon: CloudServerIcon,
+                  title: 'Offline Practice',
+                  desc: 'Download this week’s questions and revise without data.',
+                  href: '/offline',
+                  cta: 'Revise offline',
+                  color: 'bg-emerald-500/10 text-emerald-400',
+                },
+              ].map((tool, i) => (
+                <motion.a
+                  key={tool.title}
+                  href={tool.href}
+                  initial={{ y: 30, opacity: 0 }}
+                  whileInView={{ y: 0, opacity: 1 }}
+                  viewport={{ once: true, margin: '-40px' }}
+                  transition={{ duration: 0.5, delay: i * 0.08 }}
+                  className="group bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 hover:bg-neutral-800/50 hover:border-neutral-700 transition-all duration-300 flex flex-col"
+                >
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${tool.color} mb-4 group-hover:scale-110 transition-transform duration-300`}>
+                    <HugeiconsIcon icon={tool.icon} size={20} color="currentColor" />
+                  </div>
+                  <h3 className="text-sm font-bold text-white font-display">{tool.title}</h3>
+                  <p className="text-xs text-neutral-400 font-body leading-relaxed mt-1.5 flex-1">{tool.desc}</p>
+                  <span className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-bold text-white font-label">
+                    {tool.cta}
+                    <HugeiconsIcon icon={ArrowRight01Icon} size={13} color="currentColor" />
+                  </span>
+                </motion.a>
               ))}
+            </div>
+
+            <div className="text-center mt-8">
+              <a
+                href="/features"
+                className="inline-flex items-center gap-2 text-[11px] font-semibold text-neutral-400 hover:text-white font-label border border-neutral-800 hover:border-neutral-600 rounded-full px-4 py-2 transition-colors"
+              >
+                <HugeiconsIcon icon={CheckListIcon} size={13} color="currentColor" />
+                See all features
+              </a>
             </div>
           </div>
         </section>
@@ -559,7 +586,7 @@ export default function Home({ setView, setHomeMode, setHomeTab }) {
                 </p>
                 <p className="text-[10px] text-neutral-600 font-label mt-1">Forever free</p>
                 <ul className="mt-5 space-y-2.5 flex-1">
-                  {['Weekly mock tests', 'Instant grading', 'Live leaderboard', 'Basic progress tracking'].map((f) => (
+                  {['Weekly mock tests', 'Instant grading', 'Live leaderboard', 'Patches mode (always free)', 'Basic progress tracking'].map((f) => (
                     <li key={f} className="flex items-start gap-2 text-[11px] text-neutral-300 font-label">
                       <HugeiconsIcon icon={CheckmarkCircle02Icon} size={12} color="#16A34A" />
                       {f}
@@ -585,20 +612,20 @@ export default function Home({ setView, setHomeMode, setHomeTab }) {
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[8px] font-bold font-label px-3 py-1 rounded-full uppercase tracking-wider">
                   Popular
                 </div>
-                <p className="text-[10px] font-semibold text-neutral-400 uppercase tracking-widest font-label mb-1">Premium</p>
+                <p className="text-[10px] font-semibold text-neutral-400 uppercase tracking-widest font-label mb-1">Consistency Plan</p>
                 <p className="text-3xl font-bold text-white font-display">
                   <span className="text-lg text-neutral-400 font-label font-normal">₦</span>800
                   <span className="text-xs text-neutral-500 font-label font-normal">/month</span>
                 </p>
-                <p className="text-[10px] text-neutral-500 font-label mt-1">Or ₦4,000 once for February – April</p>
+                <p className="text-[10px] text-neutral-500 font-label mt-1">Or Accelerate — ₦4,000 once for February – April</p>
                 <ul className="mt-5 space-y-2.5 flex-1">
                   {[
                     'Everything in Free',
                     'Daily tests from February',
                     'SMS accountability reports',
-                    'Expert mentor pairing',
+                    'Weak-spot analysis',
+                    'Exam countdown + target gap',
                     'Priority support',
-                    'Patches mode',
                   ].map((f) => (
                     <li key={f} className="flex items-start gap-2 text-[11px] text-neutral-200 font-label">
                       <HugeiconsIcon icon={CheckmarkCircle02Icon} size={12} color="#F59E0B" />

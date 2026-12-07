@@ -85,6 +85,7 @@ export default function CBT({ student }) {
       <SEO title="JAMB CBT Mock Simulation" description="Timed 4-subject CBT mock. Real exam format. No sign-up." />
       <div className="min-h-screen bg-[#F8F8F7] px-4 py-8">
         <div className="max-w-md mx-auto">
+          <a href="/" className="inline-flex items-center gap-1 text-[11px] text-[#888] hover:text-[#111] font-label mb-4 transition-colors">← Back home</a>
           {stage === 'intro' && (
             <div className="bg-white border border-[#EBEBEB] rounded-2xl p-6 text-center">
               <p className="text-4xl mb-2">🖥️</p>
