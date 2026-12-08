@@ -110,19 +110,11 @@ const GROUPS = [
       },
       {
         icon: CheckListIcon,
-        title: 'Daily quests',
-        desc: 'Simple goals each day that earn coins you can spend on streak protection.',
+        title: 'Daily quests + XP',
+        desc: 'Simple goals each day. Your daily test and claimed quests earn XP; coin rewards can protect your streak.',
         join: true,
         cta: 'Start free',
         color: 'bg-emerald-500/10 text-emerald-400',
-      },
-      {
-        icon: RankingIcon,
-        title: 'Weekly XP league',
-        desc: 'Climb from Cadet upward each week and see how consistent you were.',
-        join: true,
-        cta: 'Start free',
-        color: 'bg-purple-500/10 text-purple-400',
       },
       {
         icon: StarIcon,

@@ -4,12 +4,24 @@ import { useToastStore } from '../../store/toast'
 
 export default function QuestsCard() {
   const [quests, setQuests] = useState([])
+  const [xp, setXp] = useState({ xpToday: 0, xpFromQuiz: 0, xpFromQuests: 0 })
   const [busy, setBusy] = useState(null)
 
-  const load = () => { getQuests().then((r) => { if (r?.ok) setQuests(r.quests || []) }).catch(() => {}) }
+  const load = () => {
+    getQuests().then((r) => {
+      if (r?.ok) {
+        setQuests(r.quests || [])
+        setXp({
+          xpToday: r.xpToday || 0,
+          xpFromQuiz: r.xpFromQuiz || 0,
+          xpFromQuests: r.xpFromQuests || 0,
+        })
+      }
+    }).catch(() => {})
+  }
   useEffect(() => { load() }, [])
 
-  if (!quests.length) return null
+  if (!quests.length && !xp.xpToday) return null
 
   const claim = async (id) => {
     if (busy) return
@@ -29,7 +41,13 @@ export default function QuestsCard() {
 
   return (
     <div className="bg-white border border-[#EBEBEB] rounded-2xl p-4 mb-4">
-      <p className="text-sm font-bold text-[#111] font-display mb-3">🎯 Daily quests</p>
+      <div className="flex items-center justify-between mb-2">
+        <p className="text-sm font-bold text-[#111] font-display">🎯 Daily quests + XP</p>
+        <span className="text-[11px] font-bold px-2 py-1 rounded-full bg-[#F3F3F2] text-[#111] font-label">{xp.xpToday} XP today</span>
+      </div>
+      <p className="text-[10px] text-[#999] font-label mb-3">
+        Today’s test + claimed quests earn XP. {xp.xpFromQuiz} XP from your test · {xp.xpFromQuests} XP from quests. Coins are separate rewards.
+      </p>
       <div className="space-y-2">
         {quests.map((q) => (
           <div key={q.id} className="flex items-center gap-2.5">

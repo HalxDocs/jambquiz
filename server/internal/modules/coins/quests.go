@@ -130,3 +130,33 @@ func (s *Service) ClaimQuest(ctx context.Context, studentID, questID string, now
 	}
 	return coins, nil
 }
+
+// DailyXP breaks down today's XP: test completion + correct answers + claimed
+// daily quests. Separate from coin rewards; nothing pays out. Returns total,
+// quiz XP, quest XP.
+func (s *Service) DailyXP(ctx context.Context, studentID string, now time.Time) (total, fromQuiz, fromQuests int, err error) {
+	day := questDay(now)
+	start, end := watDayStartUTC(day)
+
+	var attempted bool
+	var correct int
+	if err := s.pool.QueryRow(ctx, `SELECT
+		EXISTS(SELECT 1 FROM scores WHERE student_id=$1 AND is_retake=false AND date >= $2 AND date < $3),
+		COALESCE((SELECT SUM(correct) FROM scores WHERE student_id=$1 AND is_retake=false AND date >= $2 AND date < $3),0)`,
+		studentID, start, end).Scan(&attempted, &correct); err != nil {
+		return 0, 0, 0, err
+	}
+	if attempted {
+		fromQuiz += 10 // completing today's test
+	}
+	fromQuiz += correct // one XP per correct answer
+
+	var claimed int
+	if err := s.pool.QueryRow(ctx, `SELECT COUNT(*) FROM quests_completed WHERE student_id=$1 AND day=$2`, studentID, day).Scan(&claimed); err != nil {
+		return 0, 0, 0, err
+	}
+	fromQuests = claimed * 15
+
+	total = fromQuiz + fromQuests
+	return total, fromQuiz, fromQuests, nil
+}

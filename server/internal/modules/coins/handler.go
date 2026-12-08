@@ -347,7 +347,15 @@ func (h *Handler) quests(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"ok": true, "quests": qs})
+	xpToday, xpFromQuiz, xpFromQuests, err := h.svc.DailyXP(c.Request.Context(), sid, time.Now().UTC())
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"ok": true, "quests": qs,
+		"xpToday": xpToday, "xpFromQuiz": xpFromQuiz, "xpFromQuests": xpFromQuests,
+	})
 }
 
 func (h *Handler) claimQuest(c *gin.Context) {
