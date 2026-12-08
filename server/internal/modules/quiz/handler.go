@@ -73,7 +73,7 @@ func (h *Handler) start(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true, "sessionId": res.SessionID, "week": res.Week,
-		"questions": res.Questions, "isRetake": res.IsRetake})
+		"questions": res.Questions, "isRetake": res.IsRetake, "timeLimitSeconds": res.TimeLimitSeconds})
 }
 
 func (h *Handler) submit(c *gin.Context) {

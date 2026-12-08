@@ -467,6 +467,28 @@ func (s *Service) Submit(ctx context.Context, authUID, sessionID string, answers
 		return out, ErrMalformed
 	}
 
+	if !isRetake {
+		// Re-check at submission, not just at start: a student may have opened
+		// two sessions before taking one. An advisory transaction lock prevents
+		// two concurrent submissions from both seeing "no attempt today."
+		dayStart, dayEnd := watDayBounds(now)
+		dayKey := now.In(wat).Format("2006-01-02")
+		lockKey := studentID + "|" + week + "|" + dayKey
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(1, hashtext($1))`, lockKey); err != nil {
+			return out, err
+		}
+		var attempted bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(
+			SELECT 1 FROM scores
+			WHERE student_id=$1 AND week=$2 AND is_retake=false AND date >= $3 AND date < $4
+		)`, studentID, week, dayStart, dayEnd).Scan(&attempted); err != nil {
+			return out, err
+		}
+		if attempted {
+			return out, ErrAlreadyAttempted
+		}
+	}
+
 	qd := s.getQuizDates(ctx, week)
 	released := s.correctionsReleased(ctx, week, qd, now)
 

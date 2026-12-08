@@ -131,7 +131,7 @@ export default function Quiz({ student, setStudent, setView, setLastScore, retak
   }
 
   // Gate check: once dates + week are ready, decide what to show.
-  // Bonus quizzes (admin-scheduled outside the Sat/Sun 5–6pm window) are
+  // Bonus quizzes (admin-scheduled outside the regular schedule) are
   // free practice: they never touch the free trial and never block on expiry.
   const isBonus = !retakeData && isBonusQuiz(quizDates)
   useEffect(() => {
