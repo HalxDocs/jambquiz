@@ -16,30 +16,6 @@ import { GoatPicker, GoatResult } from '../components/quiz/GoatSheet'
 import { PeekPicker, PeekResult } from '../components/quiz/PeekSheet'
 import { markRevisionCompleted, revisionTopicKey } from '../lib/revisionQueue'
 
-function isInQuizWindow(quizDates) {
-  const now = new Date()
-  // Explicit admin window wins: used for free weeks and catch-up access.
-  if (quizDates?.openFrom && quizDates?.openUntil) {
-    const from = new Date(quizDates.openFrom)
-    const until = new Date(quizDates.openUntil)
-    if (!isNaN(from) && !isNaN(until)) return now >= from && now < until
-  }
-  const slots = Array.isArray(quizDates?.dates) && quizDates.dates.length
-    ? quizDates.dates
-    : [quizDates?.date1, quizDates?.date2].filter(Boolean)
-  if (slots.length) {
-    for (const d of slots) {
-      const start = new Date(d)
-      const end = new Date(start.getTime() + 2 * 60 * 60 * 1000)
-      if (now >= start && now < end) return true
-    }
-    return false
-  }
-  const day = now.getDay(), h = now.getHours(), m = now.getMinutes()
-  const mins = h * 60 + m
-  return (day === 0 || day === 6) && mins >= 17 * 60 && mins < 19 * 60
-}
-
 const ABBR = {
   'Mathematics': 'Math', 'English Language': 'English', 'Physics': 'Physics',
   'Chemistry': 'Chem', 'Biology': 'Bio', 'Government': 'Govt',
@@ -167,7 +143,8 @@ export default function Quiz({ student, setStudent, setView, setLastScore, retak
     const { status } = getAccessStatus(student)
     if (status === 'suspended') { setStep('suspended'); return }
     if (status === 'expired' && !isBonus) { setStep('expired'); return }
-    if (!retakeData && !isInQuizWindow(quizDates)) { setStep('locked'); return }
+    // Scheduled test availability is anytime; only one attempt per day.
+    // (Access status is checked in proceedAfterGate; retakes are separate.)
     logEvent(student.id, 'quiz_loaded', { page: 'dashboard' })
     proceedAfterGate()
   }, [quizDatesReady, currentWeek, gateBump])
@@ -200,6 +177,7 @@ export default function Quiz({ student, setStudent, setView, setLastScore, retak
         }
         setQuizData(data)
         setActiveSubject(Object.keys(data)[0])
+        setTimeLeft(Number(res.timeLimitSeconds) || 60 * 60)
         setStep('quiz')
       } catch (e) {
         const msg = (e && e.message) || ''
@@ -220,7 +198,7 @@ export default function Quiz({ student, setStudent, setView, setLastScore, retak
           setStep('error')
         } else if (/already attempted/i.test(msg)) {
           setErrTitle('Already Done Today')
-          setErr("You've already submitted today's test. Come back on the next scheduled day.")
+          setErr("You've already submitted today's test. Come back tomorrow.")
           setStep('error')
         } else {
           setErrTitle('No Questions Yet')
@@ -712,8 +690,11 @@ export default function Quiz({ student, setStudent, setView, setLastScore, retak
         <div className="bg-white border border-[#EBEBEB] rounded-2xl p-8 max-w-sm w-full text-center">
           <span className="text-3xl">🔒</span>
           <h2 className="text-xl font-bold text-[#111] font-display mt-3 mb-2">Quiz Locked</h2>
-          <p className="text-sm text-[#888] font-label mb-1">Login window: <strong className="text-[#111]">Sat & Sun · 5:00pm – 6:00pm</strong></p>
-          <p className="text-sm text-[#888] font-label mb-6">Once started: <strong className="text-[#111]">1 hour</strong> for all subjects</p>
+          <p className="text-sm text-[#888] font-label mb-1">Available any time. <strong className="text-[#111]">Once per day.</strong></p>
+          <p className="text-sm text-[#888] font-label mb-6">
+            Weekday: <strong className="text-[#111]">10 minutes · 12 questions</strong><br />
+            Saturday/Sunday: <strong className="text-[#111]">1 hour</strong>
+          </p>
           <button onClick={() => setView('dashboard')} className="bg-[#111] text-white px-6 py-3 rounded-xl text-sm font-bold font-display">Back to Dashboard</button>
         </div>
       </div>

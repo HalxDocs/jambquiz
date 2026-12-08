@@ -12,7 +12,6 @@ import {
 import SEO from '../components/seo/SEO'
 import ServerMoveBanner from '../components/ui/ServerMoveBanner'
 import { apiGetPublic } from '../lib/api'
-import { isAccelerateAvailable } from '../store/useStore'
 
 const ORG_JSONLD = {
   "@context": "https://schema.org",
@@ -79,7 +78,7 @@ function PortalStats() {
 function LiveWeekBadge() {
   const stats = usePortalStats()
 
-  const schedule = isAccelerateAvailable() ? 'daily tests at 5PM' : 'Saturday & Sunday 5PM'
+  const schedule = 'tests anytime, once per day'
   if (stats?.activeWeek) return `Week ${stats.activeWeek.replace(/^Week\s+/i, '')} is live — ${schedule}`
   return `Live — ${schedule}`
 }
@@ -263,7 +262,7 @@ function RealDashboardMockup() {
               <div><span className="text-xl font-bold text-[#EDEDED] font-display">16</span><span className="text-[10px] text-neutral-500 ml-0.5 font-label">hr</span></div>
               <div><span className="text-xl font-bold text-[#EDEDED] font-display">42</span><span className="text-[10px] text-neutral-500 ml-0.5 font-label">min</span></div>
             </div>
-            <p className="text-[10px] text-neutral-600 font-label">Sat & Sun · 5:00 pm – 6:00 pm login window</p>
+            <p className="text-[10px] text-neutral-600 font-label">Any time today · once per day · weekday 10 min</p>
           </div>
 
           {/* ── Bottom Nav ── */}

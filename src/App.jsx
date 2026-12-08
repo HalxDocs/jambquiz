@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import Home from './pages/Home'
 import Features from './pages/Features'
-import Trivia from './pages/Trivia'
 import Offline from './pages/Offline'
 import CBT from './pages/CBT'
 import Diagnostic from './pages/Diagnostic'
@@ -338,7 +337,25 @@ export default function App() {
         {(view === 'diagnostic' || diagnosticMode) && <Diagnostic />}
         {(view === 'cbt' || cbtMode) && <CBT student={student} />}
         {(view === 'offline' || offlineMode) && <Offline />}
-        {(view === 'trivia' || triviaMode) && <Trivia student={student} />}
+        {(view === 'trivia' || triviaMode) && !student && (
+          <Auth
+            setView={setView}
+            setStudent={setStudent}
+            setAdminAuthed={setAdminAuthed}
+            defaultMode={homeMode}
+            defaultTab={homeTab}
+          />
+        )}
+        {(view === 'trivia' || triviaMode) && student && (
+          <Quiz
+            student={student}
+            setStudent={setStudent}
+            setView={setView}
+            setLastScore={setLastScore}
+            retakeData={null}
+            setRetakeData={setRetakeData}
+          />
+        )}
         {(view === 'features' || featuresMode) && (
           <Features setView={setView} setHomeMode={setHomeMode} setHomeTab={setHomeTab} />
         )}

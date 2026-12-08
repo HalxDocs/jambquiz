@@ -402,7 +402,10 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
   const activeMedals = hasAnyScores ? weeklyMedals.slice(firstScoreIdx, currentWeekIdx + 1) : []
   const cardLevel = computeCardLevel(activeMedals)
 
-  const todaySubjectsAttempted = scores.filter((s) => s.week === currentWeek && new Date(s.date).toDateString() === new Date().toDateString()).map((s) => s.subject)
+  const todaySubjectsAttempted = scores
+    .filter((s) => !s.isRetake)
+    .filter((s) => s.week === currentWeek && new Date(s.date).toDateString() === new Date().toDateString())
+    .map((s) => s.subject)
   const hasAttemptedAllSubjects = (student?.subjects?.length || 0) > 0 && (student.subjects || []).every((sub) => todaySubjectsAttempted.includes(sub))
 
   // Patches are free for tests the student actually sat. Catch-up topics from

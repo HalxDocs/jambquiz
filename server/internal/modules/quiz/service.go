@@ -215,10 +215,11 @@ func (s *Service) studentAccess(ctx context.Context, studentID string, now time.
 // --- Start ---
 
 type StartResult struct {
-	SessionID string                      `json:"sessionId"`
-	Week      string                      `json:"week"`
-	IsRetake  bool                        `json:"isRetake"`
-	Questions map[string][]PublicQuestion `json:"questions"`
+	SessionID        string                      `json:"sessionId"`
+	Week             string                      `json:"week"`
+	IsRetake         bool                        `json:"isRetake"`
+	Questions        map[string][]PublicQuestion `json:"questions"`
+	TimeLimitSeconds int                         `json:"timeLimitSeconds"`
 }
 
 type PublicQuestion struct {
@@ -251,14 +252,18 @@ func (s *Service) Start(ctx context.Context, authUID, studentID, week, retakeSub
 		return out, ErrSuspended
 	}
 	isRetake := retakeSubject != ""
+	// Weekday tests are shortened: 12 questions (3 per subject), ten minutes.
+	// Saturday/Sunday keep the full one-hour test.
+	weekday := now.In(wat).Weekday()
+	isWeekend := weekday == time.Saturday || weekday == time.Sunday
+	shortTest := !isRetake && !isWeekend
 	qd := s.getQuizDates(ctx, week)
 	bonus := !isRetake && isBonus(qd)
 	if status.Status == "expired" && !bonus {
 		return out, ErrExpired
 	}
-	if !isRetake && !windowOpen(qd, now) {
-		return out, ErrLocked
-	}
+	// Scheduled test availability is anytime; once-per-day checks below stop
+	// repeat attempts. Fixed 5PM windows are not enforced anymore.
 	// Patches are free only for retaking a test that was actually sat. Pulling
 	// up a missed test's questions is catch-up access and needs a paid plan.
 	if isRetake && status.Status != "active" {
@@ -275,21 +280,11 @@ func (s *Service) Start(ctx context.Context, authUID, studentID, week, retakeSub
 	if isRetake {
 		subjects = []string{retakeSubject}
 	} else {
-		// One attempt per subject per day: drop subjects already submitted
-		// today and let the student continue with any that remain.
-		done := s.subjectsAttemptedToday(ctx, studentID, week, now)
-		if len(done) > 0 {
-			remaining := make([]string, 0, len(subjects))
-			for _, subject := range subjects {
-				if !done[subject] {
-					remaining = append(remaining, subject)
-				}
-			}
-			if len(remaining) == 0 {
-				return out, ErrAlreadyAttempted
-			}
-			subjects = remaining
+		if s.anyAttemptedToday(ctx, studentID, week, now) {
+			return out, ErrAlreadyAttempted
 		}
+		// Once per day. Weekday short test + Saturday/Sunday full test share
+		// the same rule; retakes (Patches) have their own separate path.
 	}
 	if len(subjects) == 0 {
 		return out, ErrNoSubjects
@@ -298,7 +293,18 @@ func (s *Service) Start(ctx context.Context, authUID, studentID, week, retakeSub
 	assignments := map[string][]string{}
 	questions := map[string][]PublicQuestion{}
 	for _, subject := range subjects {
-		rows, err := s.pool.Query(ctx, `SELECT id FROM questions WHERE subject = $1 AND week = $2`, subject, week)
+		var query string
+		var args []any
+		if shortTest {
+			// Shortened test guarantees three per subject; pick from anywhere in
+			// that subject when a particular week has thin banking for a subject.
+			query = `SELECT id FROM questions WHERE subject = $1`
+			args = []any{subject}
+		} else {
+			query = `SELECT id FROM questions WHERE subject = $1 AND week = $2`
+			args = []any{subject, week}
+		}
+		rows, err := s.pool.Query(ctx, query, args...)
 		if err != nil {
 			return out, err
 		}
@@ -314,7 +320,15 @@ func (s *Service) Start(ctx context.Context, authUID, studentID, week, retakeSub
 			continue
 		}
 		limit := s.questionLimit(ctx, subject, week)
-		picked := PickQuestions(bank, limit, authUID+"|"+week+"|"+subject)
+		if shortTest {
+			limit = 3
+		}
+		seed := authUID + "|" + week + "|" + subject
+		if shortTest {
+			// Fresh random draws on different days; still stable within today.
+			seed += "|" + now.In(wat).Format("2006-01-02")
+		}
+		picked := PickQuestions(bank, limit, seed)
 		if len(picked) == 0 {
 			continue
 		}
@@ -344,34 +358,32 @@ func (s *Service) Start(ctx context.Context, authUID, studentID, week, retakeSub
 
 	assignJSON, _ := json.Marshal(assignments)
 	sessionID := newID()
-	deadline := now.Add(time.Hour)
+	timeLimitSeconds := 60 * 60
+	if shortTest {
+		timeLimitSeconds = 10 * 60
+	}
+	deadline := now.Add(time.Duration(timeLimitSeconds) * time.Second)
 	if _, err := s.pool.Exec(ctx, `INSERT INTO quiz_sessions
 		(id, uid, student_id, week, is_retake, assignments, status, started_at, deadline)
 		VALUES ($1,$2,$3,$4,$5,$6,'started',$7,$8)`,
 		sessionID, authUID, studentID, week, isRetake, assignJSON, now, deadline); err != nil {
 		return out, err
 	}
-	return StartResult{SessionID: sessionID, Week: week, IsRetake: isRetake, Questions: questions}, nil
+	return StartResult{SessionID: sessionID, Week: week, IsRetake: isRetake, Questions: questions, TimeLimitSeconds: timeLimitSeconds}, nil
 }
 
-// subjectsAttemptedToday returns the subjects already submitted today (WAT).
-func (s *Service) subjectsAttemptedToday(ctx context.Context, studentID, week string, now time.Time) map[string]bool {
-	out := map[string]bool{}
+// anyAttemptedToday reports whether a student already submitted a non-retake
+// test today (WAT) for this week. Patches/retakes do not consume this slot.
+func (s *Service) anyAttemptedToday(ctx context.Context, studentID, week string, now time.Time) bool {
 	dayStart, dayEnd := watDayBounds(now)
-	rows, err := s.pool.Query(ctx, `SELECT DISTINCT subject FROM scores
-		WHERE student_id=$1 AND week=$2 AND is_retake=false AND date >= $3 AND date < $4`,
-		studentID, week, dayStart, dayEnd)
-	if err != nil {
-		return out
+	var attempted bool
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS(
+		SELECT 1 FROM scores
+		WHERE student_id=$1 AND week=$2 AND is_retake=false AND date >= $3 AND date < $4
+	)`, studentID, week, dayStart, dayEnd).Scan(&attempted); err != nil {
+		return false
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var subject string
-		if err := rows.Scan(&subject); err == nil {
-			out[subject] = true
-		}
-	}
-	return out
+	return attempted
 }
 
 func (s *Service) questionLimit(ctx context.Context, subject, week string) int {
