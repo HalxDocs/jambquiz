@@ -3,7 +3,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import {
   ArrowLeft01Icon, ArrowRight01Icon,
   BookOpen01Icon, Calendar01Icon, ChartLineData01Icon,
-  CheckListIcon, CloudServerIcon, FireIcon,
+  CheckListIcon, CloudServerIcon, FireIcon, FlashIcon,
   HeartAddIcon, RankingIcon, StarIcon,
   Timer01Icon, UserGroupIcon,
 } from '@hugeicons/core-free-icons'
@@ -23,6 +23,14 @@ const GROUPS = [
         join: true,
         cta: 'Start free',
         color: 'bg-amber-500/10 text-amber-400',
+      },
+      {
+        icon: FlashIcon,
+        title: 'Daily trivia',
+        desc: 'Every day, any time. Ten minutes, twelve questions — three random questions from each of your four subjects.',
+        href: '/trivia',
+        cta: 'Take trivia',
+        color: 'bg-rose-500/10 text-rose-400',
       },
       {
         icon: Timer01Icon,

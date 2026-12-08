@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import Home from './pages/Home'
 import Features from './pages/Features'
+import Trivia from './pages/Trivia'
 import Offline from './pages/Offline'
 import CBT from './pages/CBT'
 import Diagnostic from './pages/Diagnostic'
@@ -66,8 +67,8 @@ export default function App() {
   // the visitor away to the dashboard underneath them.
   const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
   const publicPath = typeof window !== 'undefined' && (
-    ['/features', '/diagnostic', '/cbt', '/offline'].includes(window.location.pathname) ||
-    ['sponsor', 'diagnostic', 'cbt', 'offline', 'features'].some((k) => urlParams.has(k))
+    ['/features', '/diagnostic', '/cbt', '/offline', '/trivia'].includes(window.location.pathname) ||
+    ['sponsor', 'diagnostic', 'cbt', 'offline', 'features', 'trivia'].some((k) => urlParams.has(k))
   )
   const [view, setView] = useState(publicPath ? 'landing' : (teachersPath ? 'landing' : (savedTeacherSession ? 'teacher-dashboard' : (savedSession ? 'dashboard' : 'landing'))))
   const [homeMode, setHomeMode] = useState('login')
@@ -327,7 +328,8 @@ export default function App() {
   const cbtMode = typeof window !== 'undefined' && (window.location.pathname === '/cbt' || urlParams.has('cbt'))
   const offlineMode = typeof window !== 'undefined' && (window.location.pathname === '/offline' || urlParams.has('offline'))
   const featuresMode = typeof window !== 'undefined' && (window.location.pathname === '/features' || urlParams.has('features'))
-  const publicMode = sponsorMode || diagnosticMode || cbtMode || offlineMode || featuresMode
+  const triviaMode = typeof window !== 'undefined' && (window.location.pathname === '/trivia' || urlParams.has('trivia'))
+  const publicMode = sponsorMode || diagnosticMode || cbtMode || offlineMode || featuresMode || triviaMode
 
   return (
     <div className="min-h-screen bg-[#F8F8F7]">
@@ -336,6 +338,7 @@ export default function App() {
         {(view === 'diagnostic' || diagnosticMode) && <Diagnostic />}
         {(view === 'cbt' || cbtMode) && <CBT student={student} />}
         {(view === 'offline' || offlineMode) && <Offline />}
+        {(view === 'trivia' || triviaMode) && <Trivia student={student} />}
         {(view === 'features' || featuresMode) && (
           <Features setView={setView} setHomeMode={setHomeMode} setHomeTab={setHomeTab} />
         )}

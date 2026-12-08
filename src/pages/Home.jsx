@@ -4,7 +4,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import {
   ArrowRight01Icon,
   ChartLineData01Icon, CheckListIcon,
-  CloudServerIcon, Timer01Icon,
+  CloudServerIcon, Timer01Icon, FlashIcon,
   StarIcon, CheckmarkCircle02Icon,
   Rocket01Icon,
   Mail01Icon, HeartAddIcon,
@@ -501,7 +501,7 @@ export default function Home({ setView, setHomeMode, setHomeTab }) {
               subtitle="Each tool opens on its own page, so the homepage stays simple."
             />
 
-            <div className="grid sm:grid-cols-3 gap-5 max-w-4xl mx-auto">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 max-w-5xl mx-auto">
               {[
                 {
                   icon: ChartLineData01Icon,
@@ -526,6 +526,14 @@ export default function Home({ setView, setHomeMode, setHomeTab }) {
                   href: '/offline',
                   cta: 'Revise offline',
                   color: 'bg-emerald-500/10 text-emerald-400',
+                },
+                {
+                  icon: FlashIcon,
+                  title: 'Daily Trivia',
+                  desc: '12 random questions · 3 per subject · ten minutes, any time.',
+                  href: '/trivia',
+                  cta: 'Take trivia',
+                  color: 'bg-rose-500/10 text-rose-400',
                 },
               ].map((tool, i) => (
                 <motion.a

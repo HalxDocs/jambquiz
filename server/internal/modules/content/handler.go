@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/274lab/server/internal/middleware"
 	"github.com/gin-gonic/gin"
@@ -20,6 +21,7 @@ func RegisterRoutes(r *gin.Engine, pool *pgxpool.Pool, secret string) {
 	admin := middleware.RequireRole("admin")
 
 	r.GET("/api/questions", h.list)
+	r.GET("/api/trivia/random", h.triviaRandom)
 	r.GET("/api/diagnostic", h.diagnosticList)
 	r.POST("/api/diagnostic/grade", h.diagnosticGrade)
 	r.GET("/api/admin/questions", auth, admin, h.listAnswers)
@@ -295,4 +297,21 @@ func (h *Handler) diagnosticGrade(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true, "result": res})
+}
+
+func (h *Handler) triviaRandom(c *gin.Context) {
+	subjects := []string{}
+	for _, s := range strings.Split(c.Query("subjects"), ",") {
+		if t := strings.TrimSpace(s); t != "" {
+			subjects = append(subjects, t)
+		}
+	}
+	limit := 3
+	if v := c.Query("limit"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 && n <= 10 {
+			limit = n
+		}
+	}
+	out := h.svc.TriviaRandom(c.Request.Context(), subjects, limit, 4)
+	c.JSON(http.StatusOK, gin.H{"ok": true, "questions": out})
 }
