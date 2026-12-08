@@ -26,10 +26,10 @@ const GROUPS = [
       },
       {
         icon: FlashIcon,
-        title: 'Daily trivia',
-        desc: 'Every day, any time. Ten minutes, twelve questions — three random questions from each of your four subjects.',
+        title: 'Shortened weekday test',
+        desc: 'Weekday test in ten minutes: twelve questions, three from each of your four subjects. Any time, once per day.',
         href: '/trivia',
-        cta: 'Take trivia',
+        cta: 'Take today’s test',
         color: 'bg-rose-500/10 text-rose-400',
       },
       {

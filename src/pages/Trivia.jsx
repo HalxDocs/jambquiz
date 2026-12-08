@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { apiGetPublic, apiPostPublic } from '../lib/api'
+import { apiPost } from '../lib/api'
 import SEO from '../components/seo/SEO'
 
-// Daily trivia: any time, every day. Ten minutes, twelve questions — three
-// random questions from each of your four subjects. Separate extra practice;
-// it never changes your weekly test score, streak, patches or payments.
+// Shortened daily test. Any time, once per day. Ten minutes, twelve questions
+// — three random questions from each of your four subjects. Separate from the
+// Saturday/Sunday one-hour test; extra practice on days without it.
 
 const PER_SUBJECT = 3
 const SUBJECTS_NEEDED = 4
@@ -48,22 +48,30 @@ export default function Trivia({ student }) {
   const [answers, setAnswers] = useState({}) // id -> picked
   const answersRef = useRef({})
   const questionsRef = useRef([])
+  const sessionRef = useRef('')
   const [secondsLeft, setSecondsLeft] = useState(TOTAL_SECONDS)
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState('')
+  const [alreadyAttempted, setAlreadyAttempted] = useState(false)
   const timerRef = useRef(null)
 
   const subjects = pickSubjects(student?.subjects)
 
   const start = async () => {
+    if (!student?.id) { setErr('Sign in first to take today’s test.'); return }
     setLoading(true); setErr('')
     try {
-      const res = await apiGetPublic(
-        `/api/trivia/random?subjects=${encodeURIComponent(subjects.join(','))}&limit=${PER_SUBJECT}`
-      )
+      const res = await apiPost('/api/trivia/start', { subjects })
       const flat = (res?.questions || []).map((q) => ({ ...q, subject: q.subject || '' }))
-      if (!flat.length) throw new Error('No questions available right now. Check back tomorrow.')
+      if (res?.alreadyAttempted) {
+        setQuestions(flat); questionsRef.current = flat
+        setResult(res.result || { total: 0, correct: 0, scorePercent: 0, items: [] })
+        setAlreadyAttempted(true); setStage('result')
+        return
+      }
+      if (!flat.length) throw new Error('No questions available right now. Check back later.')
+      sessionRef.current = res?.sessionId || ''
       setQuestions(flat); questionsRef.current = flat
       setAnswers({}); answersRef.current = {}
       setSecondsLeft(TOTAL_SECONDS); setStage('quiz')
@@ -87,11 +95,12 @@ export default function Trivia({ student }) {
 
   const finish = async () => {
     clearInterval(timerRef.current)
+    if (!sessionRef.current) return
     setLoading(true); setErr('')
     try {
       const payload = questionsRef.current.map((q) => ({ questionId: q.id, answer: answersRef.current[q.id] ?? -1 }))
-      const res = await apiPostPublic('/api/diagnostic/grade', { answers: payload })
-      setResult(res?.result || null); setStage('result')
+      const res = await apiPost('/api/trivia/submit', { sessionId: sessionRef.current, answers: payload })
+      setResult(res?.result || null); setStage('result'); setAlreadyAttempted(true)
     } catch (e) { setErr(e?.message || 'Could not grade'); setStage('result') } finally { setLoading(false) }
   }
 
@@ -99,12 +108,13 @@ export default function Trivia({ student }) {
   const mmss = `${String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:${String(secondsLeft % 60).padStart(2, '0')}`
   const totalQs = questions.length || SUBJECTS_NEEDED * PER_SUBJECT
   const correctCount = result?.correct ?? 0
+  const resultTotal = result?.total ?? totalQs
   const scorePercent = result?.scorePercent ?? 0
   const byId = Object.fromEntries((result?.items || []).map((it) => [it.questionId, it]))
 
   return (
     <>
-      <SEO title="Daily 10-Minute Trivia — 274Lab" description="Every day, ten minutes, twelve questions: three random questions from each of your four subjects. Any time. No sign-up." />
+      <SEO title="Daily 10-Minute Test — 274Lab" description="Every day, any time, once. Ten minutes, twelve questions: three random questions from each of your four subjects." />
       <div className="min-h-screen bg-[#F8F8F7] px-4 py-8">
         <div className="max-w-md mx-auto">
           <a href="/" className="inline-flex items-center gap-1 text-[11px] text-[#888] hover:text-[#111] font-label mb-4 transition-colors">← Back home</a>
@@ -112,17 +122,26 @@ export default function Trivia({ student }) {
           {stage === 'intro' && (
             <div className="bg-white border border-[#EBEBEB] rounded-2xl p-6 text-center">
               <p className="text-4xl mb-2">⚡</p>
-              <h1 className="text-2xl font-bold text-[#111] font-display mb-2">Daily trivia</h1>
-              <p className="text-sm text-[#888] font-label mb-1">Every day, any time. Ten minutes.</p>
+              <h1 className="text-2xl font-bold text-[#111] font-display mb-2">Today’s test</h1>
+              <p className="text-sm text-[#888] font-label mb-1">Weekday test shortened · ten minutes</p>
               <p className="text-xs text-[#999] font-label mb-4">
-                12 random questions — 3 from each of your 4 subjects. Everything you got wrong, corrected at the end. Fresh questions tomorrow.
+                12 random questions — 3 from each of your 4 subjects. Any time, <span className="font-bold text-[#555]">once per day</span>. Fresh questions tomorrow. On Saturday & Sunday, the one-hour test is separate.
               </p>
               <p className="text-[10px] text-[#AAA] font-label mb-4">Subjects: {subjects.join(' · ')}</p>
-              <button onClick={start} disabled={loading} className="w-full bg-[#111] text-white rounded-xl py-3.5 text-sm font-bold font-display disabled:opacity-50">
-                {loading ? 'Loading…' : 'Start trivia'}
-              </button>
-              {err && <p className="text-xs text-red-500 font-label mt-3">{err}</p>}
-              <p className="text-[10px] text-[#CCC] font-label mt-4">Extra practice — your weekly test score isn’t affected.</p>
+
+              {!student?.id ? (
+                <>
+                  <a href="/" className="block w-full bg-[#111] text-white rounded-xl py-3.5 text-sm font-bold font-display">Sign in to start</a>
+                  <p className="text-xs text-red-500 font-label mt-3">{err}</p>
+                </>
+              ) : (
+                <>
+                  <button onClick={start} disabled={loading} className="w-full bg-[#111] text-white rounded-xl py-3.5 text-sm font-bold font-display disabled:opacity-50">
+                    {loading ? 'Loading…' : 'Start test'}
+                  </button>
+                  {err && <p className="text-xs text-red-500 font-label mt-3">{err}</p>}
+                </>
+              )}
             </div>
           )}
 
@@ -160,25 +179,21 @@ export default function Trivia({ student }) {
           {stage === 'result' && (
             <>
               <div className="bg-white border border-[#EBEBEB] rounded-2xl p-6 text-center mb-4">
-                <h1 className="text-2xl font-bold text-[#111] font-display mb-1">{correctCount}/{result?.total ?? totalQs}</h1>
-                <p className="text-sm text-[#888] font-label mb-1">{scorePercent}% correct today</p>
+                <h1 className="text-2xl font-bold text-[#111] font-display mb-1">{correctCount}/{resultTotal}</h1>
+                <p className="text-sm text-[#888] font-label mb-1">{scorePercent}% correct{alreadyAttempted ? ' today' : ''}</p>
                 {err && <p className="text-xs text-red-500 font-label">{err}</p>}
-                <div className="flex gap-2 mt-4">
-                  <a href="/" className="flex-1 border border-[#E5E5E5] text-[#555] rounded-xl py-3 text-sm font-bold font-display">Home</a>
-                  <button onClick={start} disabled={loading} className="flex-1 bg-[#111] text-white rounded-xl py-3 text-sm font-bold font-display disabled:opacity-50">
-                    {loading ? '…' : 'New trivia'}
-                  </button>
+                <p className="text-[11px] text-[#999] font-label mt-3">You can’t retake today. Fresh random test tomorrow.</p>
+                <div className="mt-4">
+                  <a href="/" className="block w-full border border-[#E5E5E5] text-[#555] rounded-xl py-3 text-sm font-bold font-display">Home</a>
                 </div>
-                <p className="text-[10px] text-[#CCC] font-label mt-3">Tomorrow has a fresh random set. Extra practice — your weekly score isn’t affected.</p>
               </div>
 
               <div className="space-y-3">
                 {questions.map((q, qi) => {
                   const it = byId[q.id]
                   const picked = it?.answer ?? answers[q.id] ?? -1
-                  const correctAns = it?.correctAns ?? -1
+                  const correctAns = it?.correctAnswer ?? -1
                   const ok = !!it?.correct
-                  const missed = !ok
                   return (
                     <div key={q.id} className={`bg-white border rounded-2xl p-4 ${ok ? 'border-green-300' : 'border-red-300'}`}>
                       <div className="flex justify-between text-[10px] text-[#999] font-label mb-2">
@@ -186,7 +201,7 @@ export default function Trivia({ student }) {
                       </div>
                       <p className="text-[13px] font-semibold text-[#111] font-body leading-snug mb-2"><span className="text-[#AAA] mr-1.5">{qi + 1}.</span>{q.question}</p>
 
-                      {missed && (
+                      {!ok && (
                         <>
                           {picked >= 0 && (
                             <p className="text-[12px] text-red-600 font-label mb-1">

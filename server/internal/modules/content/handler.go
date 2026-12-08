@@ -22,6 +22,8 @@ func RegisterRoutes(r *gin.Engine, pool *pgxpool.Pool, secret string) {
 
 	r.GET("/api/questions", h.list)
 	r.GET("/api/trivia/random", h.triviaRandom)
+	r.POST("/api/trivia/start", auth, h.triviaStart)
+	r.POST("/api/trivia/submit", auth, h.triviaSubmit)
 	r.GET("/api/diagnostic", h.diagnosticList)
 	r.POST("/api/diagnostic/grade", h.diagnosticGrade)
 	r.GET("/api/admin/questions", auth, admin, h.listAnswers)
@@ -54,7 +56,7 @@ func fail(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, ErrNotFound):
 		c.JSON(http.StatusNotFound, gin.H{"ok": false, "error": err.Error()})
-	case errors.Is(err, ErrBadInput):
+	case errors.Is(err, ErrBadInput) || errors.Is(err, ErrNoQuestions):
 		c.JSON(http.StatusBadRequest, gin.H{"ok": false, "error": err.Error()})
 	default:
 		c.JSON(http.StatusInternalServerError, gin.H{"ok": false, "error": "internal error"})
@@ -314,4 +316,48 @@ func (h *Handler) triviaRandom(c *gin.Context) {
 	}
 	out := h.svc.TriviaRandom(c.Request.Context(), subjects, limit, 4)
 	c.JSON(http.StatusOK, gin.H{"ok": true, "questions": out})
+}
+
+func (h *Handler) triviaStart(c *gin.Context) {
+	if unavailable(c, h.svc) {
+		return
+	}
+	var in struct {
+		Subjects []string `json:"subjects"`
+	}
+	_ = c.ShouldBindJSON(&in)
+	u := middleware.Current(c)
+	out, err := h.svc.TriviaStart(c.Request.Context(), u.ID, in.Subjects)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"ok":               true,
+		"sessionId":        out.SessionID,
+		"questions":        out.Questions,
+		"alreadyAttempted": out.AlreadyAttempted,
+		"result":           out.Result,
+	})
+}
+
+func (h *Handler) triviaSubmit(c *gin.Context) {
+	if unavailable(c, h.svc) {
+		return
+	}
+	var in struct {
+		SessionID string       `json:"sessionId"`
+		Answers   []DiagAnswer `json:"answers"`
+	}
+	if err := c.ShouldBindJSON(&in); err != nil || in.SessionID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"ok": false, "error": "invalid body"})
+		return
+	}
+	u := middleware.Current(c)
+	res, err := h.svc.TriviaSubmit(c.Request.Context(), u.ID, in.SessionID, in.Answers)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "result": res})
 }

@@ -529,10 +529,10 @@ export default function Home({ setView, setHomeMode, setHomeTab }) {
                 },
                 {
                   icon: FlashIcon,
-                  title: 'Daily Trivia',
-                  desc: '12 random questions · 3 per subject · ten minutes, any time.',
+                  title: '10-Minute Test',
+                  desc: '12 random questions · 3 per subject · ten minutes, any time, once a day.',
                   href: '/trivia',
-                  cta: 'Take trivia',
+                  cta: 'Take today’s test',
                   color: 'bg-rose-500/10 text-rose-400',
                 },
               ].map((tool, i) => (
