@@ -131,6 +131,9 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
   const patchesToastRef = useRef(null)
 
   const [patchesActive, setPatchesActive] = useState(() => localStorage.getItem('patches_active') === '1')
+  // Simple home + progressive disclosure. Keep every feature; just don't put
+  // every card on the first screen.
+  const [dashboardSection, setDashboardSection] = useState('home') // home | progress | patches | rewards | more
   const [currentPatchIdx, setCurrentPatchIdx] = useState(0)
   const [showPatchesModal, setShowPatchesModal] = useState(false)
   const [showPatchTopics, setShowPatchTopics] = useState(false)
@@ -693,116 +696,196 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
             </div>
           </div>
 
-          <MedalTrack weeklyMedals={weeklyMedals} currentWeekIdx={currentWeekIdx} startedAtIdx={firstScoreIdx} />
-        </div>
-
-        <QuestsCard />
-        <FriendStreakCard />
-        <ExamGapCard student={student} scores={scores} setStudent={setStudent} />
-        <SubscriptionBanner student={student} onSubscribe={() => setView('subscribe')} />
-
-        {patchesActive && patchKeyPoints.length > 0 && !kpDismissed && (
-          <KeyPointsCard point={patchKeyPoints[currentPatchIdx]} current={currentPatchIdx} total={patchKeyPoints.length} theme={P} onDismiss={() => setKpDismissed(true)} />
-        )}
-        {allKeyPoints.length > 0 && !kpDismissed && !patchesActive && !isRedCard && (
-          <KeyPointsCard point={allKeyPoints[keyPointIdx]} current={keyPointIdx} total={allKeyPoints.length} theme={P} onDismiss={() => setKpDismissed(true)} />
-        )}
-
-        <ScoreHero total={totalScore?.total} totalOut={totalScore?.totalOut} theme={P} onViewResults={() => setView('results')} />
-
-        <TopicsList topics={thisWeekTopics} currentWeek={currentWeek} theme={P} />
-
-        {/* GOATs assisting this week — professions only, names stay hidden until Ask-a-GOAT */}
-        {weekGoats.length > 0 && (
-          <div className="bg-[#111] text-white rounded-2xl p-4 mb-4">
-            <p className="text-[11px] font-bold text-white/60 uppercase tracking-widest font-label mb-3">GOATs assisting this week</p>
-            <div className="grid grid-cols-2 gap-2">
-              {weekGoats.map((g) => (
-                <div key={g.id} className="bg-white/10 border border-white/10 rounded-xl px-3 py-2.5 text-center">
-                  <p className="text-xs font-bold font-display truncate">{g.profession || 'GOAT'}</p>
-                  <p className="text-[9px] text-white/40 font-label mt-0.5">??? · tap Ask a GOAT in-test</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="mb-4">
-          <div className="flex justify-between items-center mb-2">
-            <p className="text-sm font-bold text-[#111] font-display">My Subjects</p>
-            <button onClick={() => setView('subjects')} className="text-[11px] font-semibold text-[#666] hover:text-[#111] border border-[#E5E5E5] bg-white rounded-lg px-2.5 py-1 font-label transition-colors">Edit</button>
-          </div>
-          <p className="text-[11px] text-[#AAA] font-label mb-2">Tap to see topic performance</p>
-          <div className="grid grid-cols-2 gap-2">
-            {(student?.subjects || []).map((sub) => {
-              const pct = getSubjectPct(sub)
-              return (
-                <SubjectCard key={sub} subject={sub} pct={pct} isWeak={pct === null || pct < 50} patchesActive={patchesActive}
-                  onClick={() => { setSelectedSubjectDetail(sub); setView('subject-detail') }} />
-              )
-            })}
-          </div>
-          <button onClick={() => setView('supporters')} className="mt-2 w-full bg-white border border-[#EBEBEB] rounded-xl py-2 text-xs font-semibold text-[#666] hover:text-[#111] hover:border-[#CCC] transition-colors font-label">Edit accountability partners (phone numbers)</button>
-        </div>
-
-        <QuizCard
-          currentWeek={currentWeek} quizTime={quizTime} quizDates={quizDates} timeLeft={timeLeft} theme={P}
-          hasAttemptedAllSubjects={hasAttemptedAllSubjects} todaySubjectsAttempted={todaySubjectsAttempted}
-          onStartQuiz={() => { if (isRedCard) { return }; const access = getAccessStatus(student); if (access.status === 'expired') setView('subscribe'); else setView('quiz') }}
-          onSubscribe={() => setView('subscribe')}
-        />
-
-        <div className="mb-4">
-          {patchesActive ? (
-            <button onClick={handleDeactivatePatches} className="w-full bg-red-700 text-white rounded-xl py-3.5 text-sm font-bold hover:bg-red-800 active:scale-[0.99] transition-all font-display">
-              🔴 Deactivate Patches
-            </button>
-          ) : (
-            <>
-              <div className={`${!patchesAvailable ? 'pointer-events-none' : ''}`}>
-                <button onClick={patchesAvailable ? handleOpenPatchesModal : undefined} disabled={!patchesAvailable}
-                  className={`w-full rounded-xl py-3.5 text-sm font-bold transition-all font-display inline-flex items-center justify-center gap-1.5 ${patchesAvailable ? 'bg-[#111] text-white hover:bg-[#222] active:scale-[0.99]' : 'bg-[#F3F3F2] text-[#CCC] cursor-not-allowed opacity-50'}`}>
-                  <HugeiconsIcon icon={HeartAddIcon} size={16} color="currentColor" /> ACTIVATE MY PATCHES
-                </button>
-              </div>
-              {!patchesAvailable && <p className="text-center text-[10px] text-[#CCC] font-label mt-1.5">{patchesBlockedReason}</p>}
-              {patchesAvailable && lockedPatchCount > 0 && (
-                <p className="text-center text-[10px] text-[#999] font-label mt-1.5">
-                  🔒 {lockedPatchCount} catch-up topic{lockedPatchCount === 1 ? '' : 's'} from missed tests —{' '}
-                  <button onClick={() => setView('subscribe')} className="font-bold text-red-600 hover:underline">pay to unlock</button>
-                </p>
-              )}
-            </>
+          {dashboardSection === 'progress' && (
+            <MedalTrack weeklyMedals={weeklyMedals} currentWeekIdx={currentWeekIdx} startedAtIdx={firstScoreIdx} />
           )}
         </div>
 
-        {/* My Topics to Master */}
-        <div className="mb-4">
-          <button
-            onClick={patchesActive ? handleOpenPatchTopics : undefined}
-            className={`w-full rounded-xl py-3 px-4 text-sm font-bold transition-all font-display flex items-center justify-between ${
-              patchesActive
-                ? 'bg-white border border-[#EBEBEB] text-[#111] hover:border-[#111] active:scale-[0.99]'
-                : 'bg-[#F3F3F2] text-[#AAA] cursor-default'
-            }`}
-          >
-            <span className="flex items-center gap-2">
-              <HugeiconsIcon icon={Target01Icon} size={16} color={patchesActive ? 'currentColor' : '#AAA'} />
-              My Topics to Patch
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="text-xs font-bold">{failedTopics.length}</span>
-              <span className="text-[10px]">▶️</span>
-            </span>
-          </button>
-        </div>
+        {/* Four clearly named doors. Every existing feature stays available. */}
+        <nav className="grid grid-cols-4 gap-2 mb-4" aria-label="Dashboard sections">
+          {[
+            { id: 'progress', label: 'Progress', icon: '📈' },
+            { id: 'patches', label: 'Patches', icon: '🩹' },
+            { id: 'rewards', label: 'Rewards', icon: '🎯' },
+            { id: 'more', label: 'More', icon: '•••' },
+          ].map((s) => (
+            <button
+              key={s.id}
+              onClick={() => { setDashboardSection(s.id); setKpDismissed(false) }}
+              className={`rounded-xl border px-1 py-3 text-[10px] font-bold font-label transition-all active:scale-[0.98] ${
+                dashboardSection === s.id
+                  ? 'bg-[#111] text-white border-[#111]'
+                  : 'bg-white text-[#666] border-[#EBEBEB] hover:border-[#CCC]'
+              }`}
+            >
+              <span className="block text-sm mb-1" aria-hidden="true">{s.icon}</span>
+              {s.label}
+            </button>
+          ))}
+        </nav>
 
-        <div className="flex gap-2">
-          <button onMouseEnter={() => prefetch('student-scores', () => getStudentScores(student.id))} onClick={() => setView('results')} className="flex-1 min-w-0 bg-white border border-[#EBEBEB] rounded-xl py-3 px-1 text-xs sm:text-sm text-[#888] hover:text-[#111] hover:border-[#CCC] transition-colors font-label whitespace-nowrap overflow-hidden text-ellipsis">My Results</button>
-          <button onClick={() => setView('leaderboard')} className="flex-1 min-w-0 bg-white border border-[#EBEBEB] rounded-xl py-3 px-1 text-xs sm:text-sm text-[#888] hover:text-[#111] hover:border-[#CCC] transition-colors font-label whitespace-nowrap overflow-hidden text-ellipsis">🏆 Leaderboard</button>
-          <button onClick={() => setView('contact')} className="flex-1 min-w-0 bg-white border border-[#EBEBEB] rounded-xl py-3 px-1 text-xs sm:text-sm text-[#888] hover:text-[#111] hover:border-[#CCC] transition-colors font-label inline-flex items-center justify-center gap-1 whitespace-nowrap overflow-hidden"> <HugeiconsIcon icon={Mail01Icon} size={14} color="currentColor" /> Contact</button>
-        </div>
-      </div>
+        {dashboardSection !== 'home' && (
+          <button onClick={() => setDashboardSection('home')} className="w-full mb-4 text-[11px] font-bold text-[#666] hover:text-[#111] font-label border border-[#EBEBEB] bg-white rounded-xl py-2.5 transition-colors">
+            ← Back to home
+          </button>
+        )}
+
+        {dashboardSection === 'home' && (
+          <>
+            {/* One clear action first, then a short progress summary. */}
+            <QuizCard
+              currentWeek={currentWeek} quizTime={quizTime} quizDates={quizDates} timeLeft={timeLeft} theme={P}
+              hasAttemptedAllSubjects={hasAttemptedAllSubjects} todaySubjectsAttempted={todaySubjectsAttempted}
+              onStartQuiz={() => { if (isRedCard) { return }; const access = getAccessStatus(student); if (access.status === 'expired') setView('subscribe'); else setView('quiz') }}
+              onSubscribe={() => setView('subscribe')}
+            />
+            <ScoreHero total={totalScore?.total} totalOut={totalScore?.totalOut} theme={P} onViewResults={() => setView('results')} />
+          </>
+        )}
+
+        {dashboardSection === 'progress' && (
+          <>
+            <ScoreHero total={totalScore?.total} totalOut={totalScore?.totalOut} theme={P} onViewResults={() => setView('results')} />
+            <ExamGapCard student={student} scores={scores} setStudent={setStudent} />
+            <TopicsList topics={thisWeekTopics} currentWeek={currentWeek} theme={P} />
+
+            {/* Simple key-point review when Patches isn’t active. */}
+            {allKeyPoints.length > 0 && !kpDismissed && !patchesActive && !isRedCard && (
+              <KeyPointsCard point={allKeyPoints[keyPointIdx]} current={keyPointIdx} total={allKeyPoints.length} theme={P} onDismiss={() => setKpDismissed(true)} />
+            )}
+
+            <button onClick={() => setView('leaderboard')} className="w-full rounded-xl py-3 px-4 text-sm font-bold transition-all font-display flex items-center justify-between bg-white border border-[#EBEBEB] text-[#111] hover:border-[#111] active:scale-[0.99] mb-4">
+              <span>🏆 Live leaderboard</span><span aria-hidden="true">▶️</span>
+            </button>
+          </>
+        )}
+
+        {dashboardSection === 'patches' && (
+          <>
+            {patchesActive && patchKeyPoints.length > 0 && !kpDismissed && (
+              <KeyPointsCard point={patchKeyPoints[currentPatchIdx]} current={currentPatchIdx} total={patchKeyPoints.length} theme={P} onDismiss={() => setKpDismissed(true)} />
+            )}
+            {!patchesActive && allKeyPoints.length > 0 && !kpDismissed && !isRedCard && (
+              <KeyPointsCard point={allKeyPoints[keyPointIdx]} current={keyPointIdx} total={allKeyPoints.length} theme={P} onDismiss={() => setKpDismissed(true)} />
+            )}
+
+            <div className="mb-4">
+              {patchesActive ? (
+                <button onClick={handleDeactivatePatches} className="w-full bg-red-700 text-white rounded-xl py-3.5 text-sm font-bold hover:bg-red-800 active:scale-[0.99] transition-all font-display">
+                  🔴 Deactivate Patches
+                </button>
+              ) : (
+                <>
+                  <div className={`${!patchesAvailable ? 'pointer-events-none' : ''}`}>
+                    <button onClick={patchesAvailable ? handleOpenPatchesModal : undefined} disabled={!patchesAvailable}
+                      className={`w-full rounded-xl py-3.5 text-sm font-bold transition-all font-display inline-flex items-center justify-center gap-1.5 ${patchesAvailable ? 'bg-[#111] text-white hover:bg-[#222] active:scale-[0.99]' : 'bg-[#F3F3F2] text-[#CCC] cursor-not-allowed opacity-50'}`}>
+                      <HugeiconsIcon icon={HeartAddIcon} size={16} color="currentColor" /> ACTIVATE MY PATCHES
+                    </button>
+                  </div>
+                  {!patchesAvailable && <p className="text-center text-[10px] text-[#CCC] font-label mt-1.5">{patchesBlockedReason}</p>}
+                  {patchesAvailable && lockedPatchCount > 0 && (
+                    <p className="text-center text-[10px] text-[#999] font-label mt-1.5">
+                      🔒 {lockedPatchCount} catch-up topic{lockedPatchCount === 1 ? '' : 's'} from missed tests —{' '}
+                      <button onClick={() => setView('subscribe')} className="font-bold text-red-600 hover:underline">pay to unlock</button>
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+
+            <div className="mb-4">
+              <button
+                onClick={patchesActive ? handleOpenPatchTopics : undefined}
+                className={`w-full rounded-xl py-3 px-4 text-sm font-bold transition-all font-display flex items-center justify-between ${
+                  patchesActive
+                    ? 'bg-white border border-[#EBEBEB] text-[#111] hover:border-[#111] active:scale-[0.99]'
+                    : 'bg-[#F3F3F2] text-[#AAA] cursor-default'
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <HugeiconsIcon icon={Target01Icon} size={16} color={patchesActive ? 'currentColor' : '#AAA'} />
+                  My Topics to Patch
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="text-xs font-bold">{failedTopics.length}</span>
+                  <span className="text-[10px]">▶️</span>
+                </span>
+              </button>
+            </div>
+          </>
+        )}
+
+        {dashboardSection === 'rewards' && (
+          <>
+            <QuestsCard />
+            <FriendStreakCard />
+            <button onClick={() => setView('coins')} className="w-full bg-white border border-[#EBEBEB] rounded-xl py-3 text-sm font-bold text-[#111] hover:border-[#CCC] transition-colors font-display mb-4">
+              Coins, sharing + referral →
+            </button>
+          </>
+        )}
+
+        {dashboardSection === 'more' && (
+          <>
+            <SubscriptionBanner student={student} onSubscribe={() => setView('subscribe')} />
+
+            {/* Tools */}
+            <div className="grid grid-cols-2 gap-2 mb-4">
+              {[
+                { href: '/trivia', label: 'Today’s test', icon: '⚡' },
+                { href: '/cbt', label: 'CBT mock', icon: '🖥️' },
+                { href: '/offline', label: 'Offline practice', icon: '📥' },
+                { href: '/diagnostic', label: 'Readiness check', icon: '🎯' },
+                { href: '/features', label: 'All features', icon: '✨' },
+                { href: '/subjects', label: 'Edit subjects', icon: '📚' },
+              ].map((t) => (
+                <a key={t.href + t.label} href={t.href} className="bg-white border border-[#EBEBEB] rounded-xl px-3 py-3 text-[11px] font-bold text-[#555] hover:border-[#CCC] hover:text-[#111] transition-colors font-label">
+                  <span className="mr-1.5" aria-hidden="true">{t.icon}</span>{t.label}
+                </a>
+              ))}
+            </div>
+
+            {/* GOATs assisting this week — professions only, names stay hidden until Ask-a-GOAT */}
+            {weekGoats.length > 0 && (
+              <div className="bg-[#111] text-white rounded-2xl p-4 mb-4">
+                <p className="text-[11px] font-bold text-white/60 uppercase tracking-widest font-label mb-3">GOATs assisting this week</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {weekGoats.map((g) => (
+                    <div key={g.id} className="bg-white/10 border border-white/10 rounded-xl px-3 py-2.5 text-center">
+                      <p className="text-xs font-bold font-display truncate">{g.profession || 'GOAT'}</p>
+                      <p className="text-[9px] text-white/40 font-label mt-0.5">??? · tap Ask a GOAT in-test</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="mb-4">
+              <div className="flex justify-between items-center mb-2">
+                <p className="text-sm font-bold text-[#111] font-display">My Subjects</p>
+                <button onClick={() => setView('subjects')} className="text-[11px] font-semibold text-[#666] hover:text-[#111] border border-[#E5E5E5] bg-white rounded-lg px-2.5 py-1 font-label transition-colors">Edit</button>
+              </div>
+              <p className="text-[11px] text-[#AAA] font-label mb-2">Tap to see topic performance</p>
+              <div className="grid grid-cols-2 gap-2">
+                {(student?.subjects || []).map((sub) => {
+                  const pct = getSubjectPct(sub)
+                  return (
+                    <SubjectCard key={sub} subject={sub} pct={pct} isWeak={pct === null || pct < 50} patchesActive={patchesActive}
+                      onClick={() => { setSelectedSubjectDetail(sub); setView('subject-detail') }} />
+                  )
+                })}
+              </div>
+              <button onClick={() => setView('supporters')} className="mt-2 w-full bg-white border border-[#EBEBEB] rounded-xl py-2 text-xs font-semibold text-[#666] hover:text-[#111] hover:border-[#CCC] transition-colors font-label">Edit accountability partners (phone numbers)</button>
+            </div>
+
+            <div className="flex gap-2">
+              <button onMouseEnter={() => prefetch('student-scores', () => getStudentScores(student.id))} onClick={() => setView('results')} className="flex-1 min-w-0 bg-white border border-[#EBEBEB] rounded-xl py-3 px-1 text-xs sm:text-sm text-[#888] hover:text-[#111] hover:border-[#CCC] transition-colors font-label whitespace-nowrap overflow-hidden text-ellipsis">My Results</button>
+              <button onClick={() => setView('leaderboard')} className="flex-1 min-w-0 bg-white border border-[#EBEBEB] rounded-xl py-3 px-1 text-xs sm:text-sm text-[#888] hover:text-[#111] hover:border-[#CCC] transition-colors font-label whitespace-nowrap overflow-hidden text-ellipsis">🏆 Leaderboard</button>
+              <button onClick={() => setView('contact')} className="flex-1 min-w-0 bg-white border border-[#EBEBEB] rounded-xl py-3 px-1 text-xs sm:text-sm text-[#888] hover:text-[#111] hover:border-[#CCC] transition-colors font-label inline-flex items-center justify-center gap-1 whitespace-nowrap overflow-hidden"> <HugeiconsIcon icon={Mail01Icon} size={14} color="currentColor" /> Contact</button>
+            </div>
+          </>
+        )}
+          </div>
     </div>
     </>
   )
