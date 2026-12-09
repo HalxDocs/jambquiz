@@ -20,7 +20,6 @@ type Quest struct {
 var dailyQuests = []Quest{
 	{ID: "quiz1", Title: "Answer a quiz", Desc: "Complete 1 test today", Reward: 15},
 	{ID: "subjects2", Title: "Two subjects", Desc: "Submit 2 different subjects today", Reward: 20},
-	{ID: "streak", Title: "Keep your streak", Desc: "Practise today", Reward: 10},
 }
 
 var watQuestZone = time.FixedZone("WAT", 3600)
@@ -37,10 +36,6 @@ func (s *Service) questCondition(ctx context.Context, studentID, id, day string,
 		var n int
 		_ = s.pool.QueryRow(ctx, `SELECT COUNT(DISTINCT subject) FROM scores WHERE student_id=$1 AND is_retake=false AND date >= $2 AND date < $3`, studentID, dayStart, dayEnd).Scan(&n)
 		return n >= 2
-	case "streak":
-		var n int
-		_ = s.pool.QueryRow(ctx, `SELECT COUNT(*) FROM scores WHERE student_id=$1 AND date >= $2 AND date < $3`, studentID, dayStart, dayEnd).Scan(&n)
-		return n >= 1
 	}
 	return false
 }
@@ -152,7 +147,7 @@ func (s *Service) DailyXP(ctx context.Context, studentID string, now time.Time) 
 	fromQuiz += correct // one XP per correct answer
 
 	var claimed int
-	if err := s.pool.QueryRow(ctx, `SELECT COUNT(*) FROM quests_completed WHERE student_id=$1 AND day=$2`, studentID, day).Scan(&claimed); err != nil {
+	if err := s.pool.QueryRow(ctx, `SELECT COUNT(*) FROM quests_completed WHERE student_id=$1 AND day=$2 AND quest_id <> 'streak'`, studentID, day).Scan(&claimed); err != nil {
 		return 0, 0, 0, err
 	}
 	fromQuests = claimed * 15

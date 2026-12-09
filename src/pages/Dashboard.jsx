@@ -18,7 +18,6 @@ import MedalTrack from '../components/dashboard/MedalTrack'
 import CoinPill from '../components/ui/CoinPill'
 import FeaturePopup from '../components/dashboard/FeaturePopup'
 import SubscriptionBanner from '../components/dashboard/SubscriptionBanner'
-import StreakCard from '../components/dashboard/StreakCard'
 import ExamGapCard from '../components/dashboard/ExamGapCard'
 import QuestsCard from '../components/dashboard/QuestsCard'
 import FriendStreakCard from '../components/dashboard/FriendStreakCard'
@@ -697,7 +696,6 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
           <MedalTrack weeklyMedals={weeklyMedals} currentWeekIdx={currentWeekIdx} startedAtIdx={firstScoreIdx} />
         </div>
 
-        <StreakCard student={student} />
         <QuestsCard />
         <FriendStreakCard />
         <ExamGapCard student={student} scores={scores} setStudent={setStudent} />

@@ -3,7 +3,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import {
   ArrowLeft01Icon, ArrowRight01Icon,
   BookOpen01Icon, Calendar01Icon, ChartLineData01Icon,
-  CheckListIcon, CloudServerIcon, FireIcon, FlashIcon,
+  CheckListIcon, CloudServerIcon, FlashIcon,
   HeartAddIcon, RankingIcon, StarIcon,
   Timer01Icon, UserGroupIcon,
 } from '@hugeicons/core-free-icons'
@@ -101,17 +101,9 @@ const GROUPS = [
     title: 'Small daily wins that add up',
     items: [
       {
-        icon: FireIcon,
-        title: 'Daily streak',
-        desc: 'Build a study streak from the days you score. Miss one? Protect it with coins.',
-        join: true,
-        cta: 'Start free',
-        color: 'bg-orange-500/10 text-orange-400',
-      },
-      {
         icon: CheckListIcon,
         title: 'Daily quests + XP',
-        desc: 'Simple goals each day. Your daily test and claimed quests earn XP; coin rewards can protect your streak.',
+        desc: 'Simple goals each day. Your daily test and claimed quests earn XP; completing goals also earns coins.',
         join: true,
         cta: 'Start free',
         color: 'bg-emerald-500/10 text-emerald-400',
