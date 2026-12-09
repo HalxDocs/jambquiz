@@ -21,7 +21,6 @@ import Supporters from './pages/Supporters'
 import Contact from './pages/Contact'
 import TeacherDashboard from './pages/TeacherDashboard'
 import GlobalToast from './components/ui/GlobalToast'
-import SignoutScorePrompt from './components/ui/SignoutScorePrompt'
 import ErrorBoundary from './components/ui/ErrorBoundary'
 import CardWarningPopup from './components/dashboard/CardWarningPopup'
 import { stripSensitive, stripPersisted, getTeacherByUid } from './store/useStore'
@@ -77,7 +76,6 @@ export default function App() {
   const [teacher, setTeacherState] = useState(savedTeacherSession)
   const [lastScore, setLastScore] = useState(null)
   const [adminAuthed, setAdminAuthed] = useState(false)
-  const [showSignoutScorePrompt, setShowSignoutScorePrompt] = useState(false)
   const [selectedSubjectDetail, setSelectedSubjectDetail] = useState(null)
   const [retakeData, setRetakeData] = useState(null)
   const [deferredPrompt, setDeferredPrompt] = useState(null)
@@ -139,7 +137,6 @@ export default function App() {
     setStudent(null)
     setTeacher(null)
     setAdminAuthed(false)
-    setShowSignoutScorePrompt(false)
     setView('landing')
     setHomeMode('login')
     setHomeTab('student')
@@ -381,7 +378,7 @@ export default function App() {
           setStudent={setStudent}
           setSelectedSubjectDetail={setSelectedSubjectDetail}
           setRetakeData={setRetakeData}
-          onRequestSignOut={() => setShowSignoutScorePrompt(true)}
+          onRequestSignOut={finishSignOut}
         />
       )}
       {view === 'subject-detail' && student && selectedSubjectDetail && (
@@ -408,10 +405,10 @@ export default function App() {
         <Leaderboard student={student} setStudent={setStudent} setView={setView} />
       )}
       {view === 'admin' && adminAuthed && (
-        <Admin onRequestSignOut={() => setShowSignoutScorePrompt(true)} />
+        <Admin onRequestSignOut={finishSignOut} />
       )}
       {view === 'teacher-dashboard' && teacher && (
-        <TeacherDashboard teacher={teacher} setTeacher={setTeacher} onRequestSignOut={() => setShowSignoutScorePrompt(true)} />
+        <TeacherDashboard teacher={teacher} setTeacher={setTeacher} onRequestSignOut={finishSignOut} />
       )}
       {view === 'contact' && student && (
         <Contact student={student} setView={setView} />
@@ -515,13 +512,6 @@ export default function App() {
       )}
 
       <GlobalToast />
-
-      {showSignoutScorePrompt && (
-        <SignoutScorePrompt
-          onCancel={() => setShowSignoutScorePrompt(false)}
-          onSignOut={finishSignOut}
-        />
-      )}
 
       {showRegCardWarning && (
         <CardWarningPopup
