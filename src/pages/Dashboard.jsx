@@ -1,6 +1,11 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { HeartAddIcon, Mail01Icon, Sun01Icon, Moon01Icon, Target01Icon } from '@hugeicons/core-free-icons'
+import {
+  ArrowLeft01Icon, ArrowRight01Icon, BandageIcon, BookOpen01Icon,
+  ChartLineData01Icon, CloudDownloadIcon, Coins01Icon, ComputerIcon,
+  CrownIcon, FlashIcon, GridIcon, LockIcon, Mail01Icon, Moon01Icon,
+  PlayIcon, SparklesIcon, Sun01Icon, Target01Icon,
+} from '@hugeicons/core-free-icons'
 import {
   listenActiveWeek, listenScores, getTopics, normalizeTopic,
   getAccessStatus, getConsistencyRank, listenQuizDates, WEEKS, logEvent,
@@ -676,7 +681,7 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
                   title={rankData.nextRank ? `${rankData.toNext} session${rankData.toNext !== 1 ? 's' : ''} to ${rankData.nextRank}` : 'Max rank!'}
                   className={`inline-flex items-center gap-0.5 text-[10px] font-bold px-2 py-0.5 rounded-full font-label tracking-widest border ${RANK_BADGES[rankData.color]}`}
                 >
-                  <span className="text-[9px]">⚡</span>{rankData.rank}
+                  <HugeiconsIcon icon={FlashIcon} size={10} color="currentColor" />{rankData.rank}
                 </span>
               </div>
               
@@ -702,31 +707,48 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
         </div>
 
         {/* Four clearly named doors. Every existing feature stays available. */}
-        <nav className="grid grid-cols-4 gap-2 mb-4" aria-label="Dashboard sections">
+        <nav className="mb-4 rounded-2xl border border-[#EBEBEB] bg-white p-2 shadow-sm space-y-1.5" aria-label="Dashboard sections">
+          <p className="px-2 pt-1 pb-1 text-[9px] font-semibold text-[#999] uppercase tracking-[0.18em] font-label">Explore</p>
           {[
-            { id: 'progress', label: 'Progress', icon: '📈' },
-            { id: 'patches', label: 'Patches', icon: '🩹' },
-            { id: 'rewards', label: 'Rewards', icon: '🎯' },
-            { id: 'more', label: 'More', icon: '•••' },
-          ].map((s) => (
-            <button
-              key={s.id}
-              onClick={() => { setDashboardSection(s.id); setKpDismissed(false) }}
-              className={`rounded-xl border px-1 py-3 text-[10px] font-bold font-label transition-all active:scale-[0.98] ${
-                dashboardSection === s.id
-                  ? 'bg-[#111] text-white border-[#111]'
-                  : 'bg-white text-[#666] border-[#EBEBEB] hover:border-[#CCC]'
-              }`}
-            >
-              <span className="block text-sm mb-1" aria-hidden="true">{s.icon}</span>
-              {s.label}
-            </button>
-          ))}
+            { id: 'progress', label: 'Progress', desc: 'Score, weak topics, medals + leaderboard', icon: ChartLineData01Icon },
+            { id: 'patches', label: 'Patches', desc: 'Fix weak topics + corrections', icon: BandageIcon },
+            { id: 'rewards', label: 'Rewards', desc: 'Daily quests, XP + friends', icon: Coins01Icon },
+            { id: 'more', label: 'More', desc: 'Tools, plan, subjects + accountability', icon: GridIcon },
+          ].map((s) => {
+            const active = dashboardSection === s.id
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => { setDashboardSection(s.id); setKpDismissed(false) }}
+                aria-current={active ? 'page' : undefined}
+                className={`group w-full rounded-xl border p-3 text-left transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111] focus-visible:ring-offset-2 active:scale-[0.98] ${
+                  active
+                    ? 'bg-[#111] text-white border-[#111] shadow-md'
+                    : 'bg-[#FAFAF9] text-[#333] border-[#EBEBEB] hover:bg-white hover:border-[#C9C9C9] hover:shadow-sm'
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${active ? 'bg-white/15' : 'bg-[#F0F0F0] group-hover:bg-[#EBEBEB]'}`}>
+                    <HugeiconsIcon icon={s.icon} size={19} color="currentColor" />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[13px] font-bold font-display">{s.label}</span>
+                    <span className={`block text-[10px] mt-0.5 leading-snug font-label ${active ? 'text-neutral-300' : 'text-[#888]'}`}>{s.desc}</span>
+                  </span>
+                  <span className={`shrink-0 transition-transform ${active ? 'text-white' : 'text-[#999]'} group-hover:translate-x-0.5`}>
+                    <HugeiconsIcon icon={ArrowRight01Icon} size={15} color="currentColor" />
+                  </span>
+                </span>
+              </button>
+            )
+          })}
         </nav>
 
         {dashboardSection !== 'home' && (
-          <button onClick={() => setDashboardSection('home')} className="w-full mb-4 text-[11px] font-bold text-[#666] hover:text-[#111] font-label border border-[#EBEBEB] bg-white rounded-xl py-2.5 transition-colors">
-            ← Back to home
+          <button type="button" onClick={() => setDashboardSection('home')} className="group w-full mb-4 text-[11px] font-bold text-[#666] hover:text-[#111] font-label border border-[#EBEBEB] bg-white rounded-xl py-2.5 transition-colors inline-flex items-center justify-center gap-2 hover:border-[#CCC]">
+            <HugeiconsIcon icon={ArrowLeft01Icon} size={14} color="currentColor" />
+            Back to home
           </button>
         )}
 
@@ -755,7 +777,8 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
             )}
 
             <button onClick={() => setView('leaderboard')} className="w-full rounded-xl py-3 px-4 text-sm font-bold transition-all font-display flex items-center justify-between bg-white border border-[#EBEBEB] text-[#111] hover:border-[#111] active:scale-[0.99] mb-4">
-              <span>🏆 Live leaderboard</span><span aria-hidden="true">▶️</span>
+              <span className="flex items-center gap-2"><HugeiconsIcon icon={CrownIcon} size={16} color="currentColor" /> Live leaderboard</span>
+              <HugeiconsIcon icon={PlayIcon} size={14} color="currentColor" />
             </button>
           </>
         )}
@@ -771,21 +794,22 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
 
             <div className="mb-4">
               {patchesActive ? (
-                <button onClick={handleDeactivatePatches} className="w-full bg-red-700 text-white rounded-xl py-3.5 text-sm font-bold hover:bg-red-800 active:scale-[0.99] transition-all font-display">
-                  🔴 Deactivate Patches
+                <button onClick={handleDeactivatePatches} className="w-full bg-red-700 text-white rounded-xl py-3.5 text-sm font-bold hover:bg-red-800 active:scale-[0.99] transition-all font-display inline-flex items-center justify-center gap-2">
+                  <HugeiconsIcon icon={BandageIcon} size={16} color="currentColor" /> Deactivate Patches
                 </button>
               ) : (
                 <>
                   <div className={`${!patchesAvailable ? 'pointer-events-none' : ''}`}>
                     <button onClick={patchesAvailable ? handleOpenPatchesModal : undefined} disabled={!patchesAvailable}
                       className={`w-full rounded-xl py-3.5 text-sm font-bold transition-all font-display inline-flex items-center justify-center gap-1.5 ${patchesAvailable ? 'bg-[#111] text-white hover:bg-[#222] active:scale-[0.99]' : 'bg-[#F3F3F2] text-[#CCC] cursor-not-allowed opacity-50'}`}>
-                      <HugeiconsIcon icon={HeartAddIcon} size={16} color="currentColor" /> ACTIVATE MY PATCHES
+                      <HugeiconsIcon icon={BandageIcon} size={16} color="currentColor" /> ACTIVATE MY PATCHES
                     </button>
                   </div>
                   {!patchesAvailable && <p className="text-center text-[10px] text-[#CCC] font-label mt-1.5">{patchesBlockedReason}</p>}
                   {patchesAvailable && lockedPatchCount > 0 && (
-                    <p className="text-center text-[10px] text-[#999] font-label mt-1.5">
-                      🔒 {lockedPatchCount} catch-up topic{lockedPatchCount === 1 ? '' : 's'} from missed tests —{' '}
+                    <p className="text-[10px] text-[#999] font-label mt-1.5 flex items-center justify-center gap-1.5 flex-wrap">
+                      <HugeiconsIcon icon={LockIcon} size={11} color="currentColor" />
+                      {lockedPatchCount} catch-up topic{lockedPatchCount === 1 ? '' : 's'} from missed tests —{' '}
                       <button onClick={() => setView('subscribe')} className="font-bold text-red-600 hover:underline">pay to unlock</button>
                     </p>
                   )}
@@ -808,7 +832,7 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
                 </span>
                 <span className="flex items-center gap-1">
                   <span className="text-xs font-bold">{failedTopics.length}</span>
-                  <span className="text-[10px]">▶️</span>
+                  <HugeiconsIcon icon={PlayIcon} size={14} color="currentColor" />
                 </span>
               </button>
             </div>
@@ -819,8 +843,9 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
           <>
             <QuestsCard />
             <FriendStreakCard />
-            <button onClick={() => setView('coins')} className="w-full bg-white border border-[#EBEBEB] rounded-xl py-3 text-sm font-bold text-[#111] hover:border-[#CCC] transition-colors font-display mb-4">
-              Coins, sharing + referral →
+            <button onClick={() => setView('coins')} className="w-full bg-white border border-[#EBEBEB] rounded-xl py-3 text-sm font-bold text-[#111] hover:border-[#CCC] transition-colors font-display mb-4 inline-flex items-center justify-center gap-2">
+              Coins, sharing + referral
+              <HugeiconsIcon icon={ArrowRight01Icon} size={15} color="currentColor" />
             </button>
           </>
         )}
@@ -832,15 +857,15 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
             {/* Tools */}
             <div className="grid grid-cols-2 gap-2 mb-4">
               {[
-                { href: '/trivia', label: 'Today’s test', icon: '⚡' },
-                { href: '/cbt', label: 'CBT mock', icon: '🖥️' },
-                { href: '/offline', label: 'Offline practice', icon: '📥' },
-                { href: '/diagnostic', label: 'Readiness check', icon: '🎯' },
-                { href: '/features', label: 'All features', icon: '✨' },
-                { href: '/subjects', label: 'Edit subjects', icon: '📚' },
+                { href: '/trivia', label: 'Today’s test', icon: FlashIcon },
+                { href: '/cbt', label: 'CBT mock', icon: ComputerIcon },
+                { href: '/offline', label: 'Offline practice', icon: CloudDownloadIcon },
+                { href: '/diagnostic', label: 'Readiness check', icon: Target01Icon },
+                { href: '/features', label: 'All features', icon: SparklesIcon },
+                { href: '/subjects', label: 'Edit subjects', icon: BookOpen01Icon },
               ].map((t) => (
                 <a key={t.href + t.label} href={t.href} className="bg-white border border-[#EBEBEB] rounded-xl px-3 py-3 text-[11px] font-bold text-[#555] hover:border-[#CCC] hover:text-[#111] transition-colors font-label">
-                  <span className="mr-1.5" aria-hidden="true">{t.icon}</span>{t.label}
+                  <span className="mr-1.5 inline-block align-[-3px]"><HugeiconsIcon icon={t.icon} size={15} color="currentColor" /></span>{t.label}
                 </a>
               ))}
             </div>
@@ -880,7 +905,7 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
 
             <div className="flex gap-2">
               <button onMouseEnter={() => prefetch('student-scores', () => getStudentScores(student.id))} onClick={() => setView('results')} className="flex-1 min-w-0 bg-white border border-[#EBEBEB] rounded-xl py-3 px-1 text-xs sm:text-sm text-[#888] hover:text-[#111] hover:border-[#CCC] transition-colors font-label whitespace-nowrap overflow-hidden text-ellipsis">My Results</button>
-              <button onClick={() => setView('leaderboard')} className="flex-1 min-w-0 bg-white border border-[#EBEBEB] rounded-xl py-3 px-1 text-xs sm:text-sm text-[#888] hover:text-[#111] hover:border-[#CCC] transition-colors font-label whitespace-nowrap overflow-hidden text-ellipsis">🏆 Leaderboard</button>
+              <button onClick={() => setView('leaderboard')} className="flex-1 min-w-0 bg-white border border-[#EBEBEB] rounded-xl py-3 px-1 text-xs sm:text-sm text-[#888] hover:text-[#111] hover:border-[#CCC] transition-colors font-label whitespace-nowrap overflow-hidden text-ellipsis inline-flex items-center justify-center gap-1"><HugeiconsIcon icon={CrownIcon} size={14} color="currentColor" /> Leaderboard</button>
               <button onClick={() => setView('contact')} className="flex-1 min-w-0 bg-white border border-[#EBEBEB] rounded-xl py-3 px-1 text-xs sm:text-sm text-[#888] hover:text-[#111] hover:border-[#CCC] transition-colors font-label inline-flex items-center justify-center gap-1 whitespace-nowrap overflow-hidden"> <HugeiconsIcon icon={Mail01Icon} size={14} color="currentColor" /> Contact</button>
             </div>
           </>

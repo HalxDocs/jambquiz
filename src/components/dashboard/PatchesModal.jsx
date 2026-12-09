@@ -1,3 +1,6 @@
+import { HugeiconsIcon } from '@hugeicons/react'
+import { BandageIcon, LockIcon } from '@hugeicons/core-free-icons'
+
 export default function PatchesModal({ topicCount = 0, lockedCount = 0, onConfirm, onCancel }) {
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
@@ -11,7 +14,10 @@ export default function PatchesModal({ topicCount = 0, lockedCount = 0, onConfir
         <p className="text-xs text-[#888] font-label mb-5">
           Topics from tests you took are <span className="font-bold text-[#111]">free</span>.
           {lockedCount > 0 && (
-            <> {lockedCount} catch-up topic{lockedCount === 1 ? '' : 's'} from tests you missed need{lockedCount === 1 ? 's' : ''} an active plan.</>
+            <span className="inline-flex items-center gap-1.5 align-[-3px]">
+              <HugeiconsIcon icon={LockIcon} size={12} color="currentColor" />
+              {lockedCount} catch-up topic{lockedCount === 1 ? '' : 's'} from tests you missed need{lockedCount === 1 ? 's' : ''} an active plan.
+            </span>
           )}
         </p>
         <div className="flex gap-2">
@@ -22,7 +28,10 @@ export default function PatchesModal({ topicCount = 0, lockedCount = 0, onConfir
             onClick={onConfirm}
             className="flex-1 rounded-xl py-3 text-sm font-bold font-display transition-colors bg-red-700 text-white hover:bg-red-800"
           >
-            Activate →
+            <span className="inline-flex items-center justify-center gap-2 w-full">
+              <HugeiconsIcon icon={BandageIcon} size={15} color="currentColor" />
+              Activate
+            </span>
           </button>
         </div>
       </div>
