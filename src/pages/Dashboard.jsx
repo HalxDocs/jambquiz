@@ -31,6 +31,7 @@ import ScoreHero from '../components/dashboard/ScoreHero'
 import TopicsList from '../components/dashboard/TopicsList'
 import SubjectCard from '../components/dashboard/SubjectCard'
 import QuizCard from '../components/dashboard/QuizCard'
+import WeeklyTestCard from '../components/dashboard/WeeklyTestCard'
 import AppealOverlay from '../components/dashboard/AppealOverlay'
 import CardWarningPopup from '../components/dashboard/CardWarningPopup'
 import { notificationScheduler } from '../services/notificationSchedular'
@@ -754,7 +755,8 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
 
         {dashboardSection === 'home' && (
           <>
-            {/* One clear action first, then a short progress summary. */}
+            {/* Two separate panels: scheduled weekly test + independent daily test. */}
+            <WeeklyTestCard currentWeek={currentWeek} quizTime={quizTime} quizDates={quizDates} timeLeft={timeLeft} theme={P} />
             <QuizCard
               currentWeek={currentWeek} quizTime={quizTime} quizDates={quizDates} timeLeft={timeLeft} theme={P}
               hasAttemptedAllSubjects={hasAttemptedAllSubjects} todaySubjectsAttempted={todaySubjectsAttempted}
