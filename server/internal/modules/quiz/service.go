@@ -147,6 +147,16 @@ func parseSlot(d string) (time.Time, bool) {
 	return t, true
 }
 
+func weeklyTestTimeReached(now time.Time) bool {
+	local := now.In(wat)
+	day := local.Weekday()
+	if day != time.Saturday && day != time.Sunday {
+		return false
+	}
+	mins := local.Hour()*60 + local.Minute()
+	return mins >= 17*60
+}
+
 // isStandardWindowDate reports whether a scheduled slot falls inside the normal
 // weekend window (Sat/Sun, 17:00-19:00). Slots are stored in UTC but the
 // window is quoted in West Africa Time, so compare in WAT (UTC+1). Comparing in
@@ -263,6 +273,11 @@ func (s *Service) StartWithMode(ctx context.Context, authUID, studentID, week, r
 	testType = strings.ToLower(strings.TrimSpace(testType))
 	fullTest := testType == "weekly" || testType == "full" || testType == "one-hour"
 	shortTest := !isRetake && !fullTest
+	// The one-hour Weekly CBT opens Saturday/Sunday at 5PM WAT. The shortened
+	// Daily quiz remains available any time, once per day.
+	if !isRetake && fullTest && !weeklyTestTimeReached(now) {
+		return out, ErrLocked
+	}
 	qd := s.getQuizDates(ctx, week)
 	bonus := !isRetake && isBonus(qd)
 	if status.Status == "expired" && !bonus {

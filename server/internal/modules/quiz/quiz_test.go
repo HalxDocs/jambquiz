@@ -96,3 +96,25 @@ func TestWatDayBounds(t *testing.T) {
 		t.Fatalf("window = %s", end.Sub(start))
 	}
 }
+
+func TestWeeklyTestTimeReachedSaturdaySundayFivePMWAT(t *testing.T) {
+	// WAT = UTC+1. Saturday/Sunday 5PM WAT = 4PM UTC.
+	cases := []struct {
+		name string
+		at   time.Time
+		want bool
+	}{
+		{"Friday after 5PM", time.Date(2026, 12, 11, 16, 0, 0, 0, time.UTC), false},
+		{"Saturday before 5PM", time.Date(2026, 12, 12, 15, 59, 0, 0, time.UTC), false},
+		{"Saturday at 5PM", time.Date(2026, 12, 12, 16, 0, 0, 0, time.UTC), true},
+		{"Saturday after 5PM", time.Date(2026, 12, 12, 17, 0, 0, 0, time.UTC), true},
+		{"Sunday at 5PM", time.Date(2026, 12, 13, 16, 0, 0, 0, time.UTC), true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := weeklyTestTimeReached(tc.at); got != tc.want {
+				t.Fatalf("weeklyTestTimeReached(%s)=%v want %v", tc.at, got, tc.want)
+			}
+		})
+	}
+}

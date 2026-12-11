@@ -37,6 +37,7 @@ import CardWarningPopup from '../components/dashboard/CardWarningPopup'
 import { notificationScheduler } from '../services/notificationSchedular'
 import { getCurrentRevisionBatch, revisionTopicKey, isRevisionCompleted } from '../lib/revisionQueue'
 import { prefetch } from '../lib/prefetch'
+import { getTimeUntilWeeklyTest, isWeeklyTestTimeReached } from '../lib/weeklySchedule'
 import { needsIosInstall } from '../lib/platform'
 import { isPromptDismissed, dismissPrompt } from '../lib/promptDismissal'
 
@@ -572,6 +573,7 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
   }
 
   const P = patchesActive ? { bg: 'bg-red-700', hoverBg: 'hover:bg-red-800', textColor: 'text-red-700' } : { bg: 'bg-[#111]', hoverBg: 'hover:bg-[#222]', textColor: 'text-[#111]' }
+  const weeklyTestUnlocked = isWeeklyTestTimeReached()
   // Patches exist to retake a test you sat. A latecomer with missed tests can
   // still open Patches to see the catch-up list, but those rows stay locked
   // until they have a paid plan.
@@ -779,7 +781,7 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
 
             {/* Weekly CBT */}
             <WeeklyTestCard
-              currentWeek={currentWeek} quizTime={quizTime} quizDates={quizDates} timeLeft={timeLeft} theme={P}
+              currentWeek={currentWeek} quizTime={weeklyTestUnlocked} quizDates={quizDates} timeLeft={getTimeUntilWeeklyTest()} theme={P}
               done={todaySubjectsAttempted.length > 0 || hasAttemptedAllSubjects}
               onStart={() => { if (isRedCard) { return }; const access = getAccessStatus(student); if (access.status === 'expired') setView('subscribe'); else setView('quiz') }}
             />

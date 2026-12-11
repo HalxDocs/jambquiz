@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from '@hugeicons/react'
-import { ArrowRight01Icon, Calendar01Icon, CheckmarkCircle02Icon, Timer01Icon } from '@hugeicons/core-free-icons'
+import { ArrowRight01Icon, Calendar01Icon, CheckmarkCircle02Icon, LockIcon, Timer01Icon } from '@hugeicons/core-free-icons'
 
 function timeLeftParts(timeLeft = {}) {
   return {
@@ -21,7 +21,7 @@ export default function WeeklyTestCard({ currentWeek, quizTime, quizDates, timeL
           </span>
           <div className="min-w-0">
             <p className="text-sm font-bold text-[#111] font-display">Weekly CBT</p>
-            <p className="text-[10px] text-[#888] font-label mt-0.5">One-hour test · any time · once per day</p>
+            <p className="text-[10px] text-[#888] font-label mt-0.5">One-hour test · Sat/Sun 5PM · once per day</p>
           </div>
         </div>
         <span className="text-[11px] font-semibold text-[#888] bg-[#F3F3F2] px-2.5 py-1 rounded-lg font-label shrink-0">{currentWeek}</span>
@@ -73,6 +73,16 @@ export default function WeeklyTestCard({ currentWeek, quizTime, quizDates, timeL
           <HugeiconsIcon icon={CheckmarkCircle02Icon} size={15} color="currentColor" />
           All done today
         </div>
+      ) : !quizTime ? (
+        <button
+          type="button"
+          disabled
+          aria-disabled="true"
+          className="w-full rounded-xl py-3.5 px-3 text-[12px] font-bold text-[#AAA] bg-[#F3F3F2] border border-[#EBEBEB] cursor-not-allowed opacity-70 font-display inline-flex items-center justify-center gap-2"
+        >
+          <HugeiconsIcon icon={LockIcon} size={15} color="currentColor" />
+          Start Test · Saturday/Sunday 5PM
+        </button>
       ) : (
         <button
           type="button"
