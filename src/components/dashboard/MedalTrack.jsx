@@ -102,7 +102,7 @@ function MedalCell({ week, hasTaken, isPast, isCurrent, beforeJoin }) {
 
 export default function MedalTrack({ weeklyMedals, currentWeekIdx, startedAtIdx }) {
   return (
-    <div className="relative space-y-2">
+    <div className="relative space-y-2 mb-8 pb-1">
       {/* Gradient defs — one definition, referenced by all medal instances */}
       <svg aria-hidden="true" style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden' }}>
         <defs>
