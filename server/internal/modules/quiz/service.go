@@ -299,42 +299,21 @@ func (s *Service) StartWithMode(ctx context.Context, authUID, studentID, week, r
 	assignments := map[string][]string{}
 	questions := map[string][]PublicQuestion{}
 	for _, subject := range subjects {
-		var query string
-		var args []any
-		if shortTest {
-			// Shortened test guarantees three per subject; pick from anywhere in
-			// that subject when a particular week has thin banking for a subject.
-			query = `SELECT id FROM questions WHERE subject = $1`
-			args = []any{subject}
-		} else {
-			query = `SELECT id FROM questions WHERE subject = $1 AND week = $2`
-			args = []any{subject, week}
-		}
-		rows, err := s.pool.Query(ctx, query, args...)
-		if err != nil {
-			return out, err
-		}
-		bank := []string{}
-		for rows.Next() {
-			var id string
-			if err := rows.Scan(&id); err == nil {
-				bank = append(bank, id)
-			}
-		}
-		rows.Close()
-		if len(bank) == 0 {
-			continue
-		}
-		limit := s.questionLimit(ctx, subject, week)
-		if shortTest {
-			limit = 3
-		}
 		seed := authUID + "|" + week + "|" + subject
+		var picked []string
 		if shortTest {
-			// Fresh random draws on different days; still stable within today.
+			// Prefer this week's own questions. Only supplement from another
+			// week when this week has fewer than three for a subject.
 			seed += "|" + now.In(wat).Format("2006-01-02")
+			picked = s.pickShortQuestions(ctx, subject, week, seed, 3)
+		} else {
+			bank := s.questionIDs(ctx, `SELECT id FROM questions WHERE subject = $1 AND week = $2`, subject, week)
+			if len(bank) == 0 {
+				continue
+			}
+			limit := s.questionLimit(ctx, subject, week)
+			picked = PickQuestions(bank, limit, seed)
 		}
-		picked := PickQuestions(bank, limit, seed)
 		if len(picked) == 0 {
 			continue
 		}
@@ -376,6 +355,47 @@ func (s *Service) StartWithMode(ctx context.Context, authUID, studentID, week, r
 		return out, err
 	}
 	return StartResult{SessionID: sessionID, Week: week, IsRetake: isRetake, Questions: questions, TimeLimitSeconds: timeLimitSeconds}, nil
+}
+
+func (s *Service) questionIDs(ctx context.Context, query string, args ...any) []string {
+	rows, err := s.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	out := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err == nil {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// pickShortQuestions picks random questions from the current week first. If a
+// subject has too few this week, it supplements (rather than replaces) with
+// random questions from other weeks so the shortened test still has 3 per subject.
+func (s *Service) pickShortQuestions(ctx context.Context, subject, week, seed string, count int) []string {
+	current := s.questionIDs(ctx, `SELECT id FROM questions WHERE subject = $1 AND week = $2`, subject, week)
+	picked := PickQuestions(current, count, seed)
+	if len(picked) == count {
+		return picked
+	}
+
+	seen := map[string]bool{}
+	for _, id := range picked {
+		seen[id] = true
+	}
+	all := s.questionIDs(ctx, `SELECT id FROM questions WHERE subject = $1`, subject)
+	rest := []string{}
+	for _, id := range all {
+		if !seen[id] {
+			rest = append(rest, id)
+		}
+	}
+	extra := PickQuestions(rest, count-len(picked), seed+"|other-weeks")
+	return append(picked, extra...)
 }
 
 // anyAttemptedToday reports whether a student already submitted a non-retake
