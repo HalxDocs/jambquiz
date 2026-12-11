@@ -16,7 +16,6 @@ import { registerPushNotifications, savePushSubscriptionToFirestore, saveNotific
 import { useUserNotificationStore } from '../store/notificationStore'
 import { useThemeStore } from '../store/theme'
 import RankToast from '../components/dashboard/RankToast'
-import ProgressSummary from '../components/dashboard/ProgressSummary'
 import PatchesModal from '../components/dashboard/PatchesModal'
 import PatchTopicsModal from '../components/dashboard/PatchTopicsModal'
 import SEO from '../components/seo/SEO'
@@ -140,7 +139,7 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
   const [patchesActive, setPatchesActive] = useState(() => localStorage.getItem('patches_active') === '1')
   // Simple home + progressive disclosure. Keep every feature; just don't put
   // every card on the first screen.
-  const [dashboardSection, setDashboardSection] = useState('home') // home | progress | patches | rewards | more
+  const [dashboardSection, setDashboardSection] = useState('home') // home | patches | rewards | more
   const [currentPatchIdx, setCurrentPatchIdx] = useState(0)
   const [showPatchesModal, setShowPatchesModal] = useState(false)
   const [showPatchTopics, setShowPatchTopics] = useState(false)
@@ -462,9 +461,6 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
       .filter((s) => !isRevisionCompleted(revisionTopicKey(s.subject, s.week)))
       .sort((a, b) => a.subject.localeCompare(b.subject))
   }, [scores, currentWeek, student?.subjects])
-  const focusSubject = weakSubjects[0] || (failedTopics || []).find((t) => !t.missing)?.subject || ''
-  const focusTopic = focusSubject ? (normalizeTopic(weekTopics[focusSubject])?.name || focusSubject) : ''
-
   const currentWeekWeakKeyPoints = weakSubjects.flatMap((sub) => { const topic = normalizeTopic(weekTopics[sub]); if (!topic?.keyPoints) return []; return topic.keyPoints.filter((kp) => kp?.trim()).map((kp) => ({ subject: sub, point: kp })) })
 
   // Revision queue — includes missing previous weeks for late registrants (12 subjects = 3 tests).
@@ -706,10 +702,12 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
             </div>
           </div>
 
-
+          {dashboardSection === 'home' && (
+            <MedalTrack weeklyMedals={weeklyMedals} currentWeekIdx={currentWeekIdx} startedAtIdx={firstScoreIdx} />
+          )}
         </div>
 
-        {/* Simple home; progress + remaining features open in sections. */}
+        {/* Three buttons for the rest; progress stays on home. */}
         <nav className="mb-4 rounded-2xl border border-[#EBEBEB] bg-white p-2 shadow-sm space-y-1.5" aria-label="Dashboard sections">
           <p className="px-2 pt-1 pb-1 text-[9px] font-semibold text-[#999] uppercase tracking-[0.18em] font-label">Explore</p>
           {[
@@ -767,22 +765,11 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
               hasAttemptedAllSubjects={hasAttemptedAllSubjects} todaySubjectsAttempted={todaySubjectsAttempted}
               onStartQuiz={() => { if (isRedCard) { return }; const access = getAccessStatus(student); if (access.status === 'expired') setView('subscribe'); else setView('trivia') }}
             />
-            <ProgressSummary
-              total={totalScore?.total} totalOut={totalScore?.totalOut}
-              student={student} scores={scores} weakTopic={focusTopic}
-              onViewProgress={() => { setDashboardSection('progress'); setKpDismissed(false) }}
-            />
-          </>
-        )}
-
-        {dashboardSection === 'progress' && (
-          <>
             <ScoreHero total={totalScore?.total} totalOut={totalScore?.totalOut} theme={P} onViewResults={() => setView('results')} />
             <ExamGapCard student={student} scores={scores} setStudent={setStudent} />
             <TopicsList topics={thisWeekTopics} currentWeek={currentWeek} theme={P} />
-            <MedalTrack weeklyMedals={weeklyMedals} currentWeekIdx={currentWeekIdx} startedAtIdx={firstScoreIdx} />
 
-            {/* Full key-point review when Patches isn’t active. */}
+            {/* Weekly key-point review when Patches isn’t active. */}
             {allKeyPoints.length > 0 && !kpDismissed && !patchesActive && !isRedCard && (
               <KeyPointsCard point={allKeyPoints[keyPointIdx]} current={keyPointIdx} total={allKeyPoints.length} theme={P} onDismiss={() => setKpDismissed(true)} />
             )}
