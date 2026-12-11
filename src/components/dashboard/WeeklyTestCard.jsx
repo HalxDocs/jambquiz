@@ -20,7 +20,7 @@ export default function WeeklyTestCard({ currentWeek, quizTime, quizDates, timeL
             <HugeiconsIcon icon={Calendar01Icon} size={17} color="currentColor" />
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-bold text-[#111] font-display">Weekly test</p>
+            <p className="text-sm font-bold text-[#111] font-display">Weekly CBT</p>
             <p className="text-[10px] text-[#888] font-label mt-0.5">One-hour test · any time · once per day</p>
           </div>
         </div>
@@ -31,7 +31,7 @@ export default function WeeklyTestCard({ currentWeek, quizTime, quizDates, timeL
         <div className="rounded-xl bg-green-50 border border-green-200 px-4 py-3 mb-3">
           <div className="flex items-center gap-2 text-sm font-bold text-green-700 font-display">
             <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-            Weekly test is LIVE
+            Weekly CBT is LIVE
           </div>
           <p className="text-[11px] text-green-700 font-label mt-1.5">Open now · choose this or the daily test</p>
         </div>

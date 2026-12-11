@@ -702,12 +702,89 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
             </div>
           </div>
 
-          {dashboardSection === 'home' && (
-            <MedalTrack weeklyMedals={weeklyMedals} currentWeekIdx={currentWeekIdx} startedAtIdx={firstScoreIdx} />
-          )}
         </div>
 
         {/* Three buttons for the rest; progress stays on home. */}
+        {dashboardSection !== 'home' && (
+        <nav className="mb-4 rounded-2xl border border-[#EBEBEB] bg-white p-2 shadow-sm space-y-1.5" aria-label="Dashboard sections">
+          <p className="px-2 pt-1 pb-1 text-[9px] font-semibold text-[#999] uppercase tracking-[0.18em] font-label">Explore</p>
+          {[
+            { id: 'patches', label: 'Patches', desc: 'Fix weak topics + corrections', icon: BandageIcon },
+            { id: 'rewards', label: 'Rewards', desc: 'Daily quests, XP + friends', icon: Coins01Icon },
+            { id: 'more', label: 'More', desc: 'Tools, plan, subjects + accountability', icon: GridIcon },
+          ].map((s) => {
+            const active = dashboardSection === s.id
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => { setDashboardSection(s.id); setKpDismissed(false) }}
+                aria-current={active ? 'page' : undefined}
+                className={`group w-full rounded-xl border p-3 text-left transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111] focus-visible:ring-offset-2 active:scale-[0.98] ${
+                  active
+                    ? 'bg-[#111] text-white border-[#111] shadow-md'
+                    : 'bg-[#FAFAF9] text-[#333] border-[#EBEBEB] hover:bg-white hover:border-[#C9C9C9] hover:shadow-sm'
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${active ? 'bg-white/15' : 'bg-[#F0F0F0] group-hover:bg-[#EBEBEB]'}`}>
+                    <HugeiconsIcon icon={s.icon} size={19} color="currentColor" />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[13px] font-bold font-display">{s.label}</span>
+                    <span className={`block text-[10px] mt-0.5 leading-snug font-label ${active ? 'text-neutral-300' : 'text-[#888]'}`}>{s.desc}</span>
+                  </span>
+                  <span className={`shrink-0 transition-transform ${active ? 'text-white' : 'text-[#999]'} group-hover:translate-x-0.5`}>
+                    <HugeiconsIcon icon={ArrowRight01Icon} size={15} color="currentColor" />
+                  </span>
+                </span>
+              </button>
+            )
+          })}
+        </nav>
+        )}
+
+        {dashboardSection !== 'home' && (
+          <button type="button" onClick={() => setDashboardSection('home')} className="group w-full mb-4 text-[11px] font-bold text-[#666] hover:text-[#111] font-label border border-[#EBEBEB] bg-white rounded-xl py-2.5 transition-colors inline-flex items-center justify-center gap-2 hover:border-[#CCC]">
+            <HugeiconsIcon icon={ArrowLeft01Icon} size={14} color="currentColor" />
+            Back to home
+          </button>
+        )}
+
+        {dashboardSection === 'home' && (
+          <>
+            {/* Medals */}
+            <MedalTrack weeklyMedals={weeklyMedals} currentWeekIdx={currentWeekIdx} startedAtIdx={firstScoreIdx} />
+
+            {/* Topics to study */}
+            <TopicsList topics={thisWeekTopics} currentWeek={currentWeek} theme={P} />
+
+            {/* Study points */}
+            {allKeyPoints.length > 0 && !kpDismissed && !patchesActive && !isRedCard && (
+              <KeyPointsCard point={allKeyPoints[keyPointIdx]} current={keyPointIdx} total={allKeyPoints.length} theme={P} onDismiss={() => setKpDismissed(true)} />
+            )}
+
+            {/* Total score */}
+            <ScoreHero total={totalScore?.total} totalOut={totalScore?.totalOut} theme={P} onViewResults={() => setView('results')} />
+
+            {/* JAMB Goal */}
+            <ExamGapCard student={student} scores={scores} setStudent={setStudent} />
+
+            {/* Daily quiz */}
+            <QuizCard
+              currentWeek={currentWeek} theme={P}
+              hasAttemptedAllSubjects={hasAttemptedAllSubjects} todaySubjectsAttempted={todaySubjectsAttempted}
+              onStartQuiz={() => { if (isRedCard) { return }; const access = getAccessStatus(student); if (access.status === 'expired') setView('subscribe'); else setView('trivia') }}
+            />
+
+            {/* Weekly CBT */}
+            <WeeklyTestCard
+              currentWeek={currentWeek} quizTime={quizTime} quizDates={quizDates} timeLeft={timeLeft} theme={P}
+              done={todaySubjectsAttempted.length > 0 || hasAttemptedAllSubjects}
+              onStart={() => { if (isRedCard) { return }; const access = getAccessStatus(student); if (access.status === 'expired') setView('subscribe'); else setView('quiz') }}
+            />
+
+            {/* Explore */}
         <nav className="mb-4 rounded-2xl border border-[#EBEBEB] bg-white p-2 shadow-sm space-y-1.5" aria-label="Dashboard sections">
           <p className="px-2 pt-1 pb-1 text-[9px] font-semibold text-[#999] uppercase tracking-[0.18em] font-label">Explore</p>
           {[
@@ -745,35 +822,7 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
           })}
         </nav>
 
-        {dashboardSection !== 'home' && (
-          <button type="button" onClick={() => setDashboardSection('home')} className="group w-full mb-4 text-[11px] font-bold text-[#666] hover:text-[#111] font-label border border-[#EBEBEB] bg-white rounded-xl py-2.5 transition-colors inline-flex items-center justify-center gap-2 hover:border-[#CCC]">
-            <HugeiconsIcon icon={ArrowLeft01Icon} size={14} color="currentColor" />
-            Back to home
-          </button>
-        )}
-
-        {dashboardSection === 'home' && (
-          <>
-            {/* Two separate panels: scheduled weekly test + independent daily test. */}
-            <WeeklyTestCard
-              currentWeek={currentWeek} quizTime={quizTime} quizDates={quizDates} timeLeft={timeLeft} theme={P}
-              done={todaySubjectsAttempted.length > 0 || hasAttemptedAllSubjects}
-              onStart={() => { if (isRedCard) { return }; const access = getAccessStatus(student); if (access.status === 'expired') setView('subscribe'); else setView('quiz') }}
-            />
-            <QuizCard
-              currentWeek={currentWeek} theme={P}
-              hasAttemptedAllSubjects={hasAttemptedAllSubjects} todaySubjectsAttempted={todaySubjectsAttempted}
-              onStartQuiz={() => { if (isRedCard) { return }; const access = getAccessStatus(student); if (access.status === 'expired') setView('subscribe'); else setView('trivia') }}
-            />
-            <ScoreHero total={totalScore?.total} totalOut={totalScore?.totalOut} theme={P} onViewResults={() => setView('results')} />
-            <ExamGapCard student={student} scores={scores} setStudent={setStudent} />
-            <TopicsList topics={thisWeekTopics} currentWeek={currentWeek} theme={P} />
-
-            {/* Weekly key-point review when Patches isn’t active. */}
-            {allKeyPoints.length > 0 && !kpDismissed && !patchesActive && !isRedCard && (
-              <KeyPointsCard point={allKeyPoints[keyPointIdx]} current={keyPointIdx} total={allKeyPoints.length} theme={P} onDismiss={() => setKpDismissed(true)} />
-            )}
-
+            {/* Live leaderboard */}
             <button onClick={() => setView('leaderboard')} className="w-full rounded-xl py-3 px-4 text-sm font-bold transition-all font-display flex items-center justify-between bg-white border border-[#EBEBEB] text-[#111] hover:border-[#111] active:scale-[0.99] mb-4">
               <span className="flex items-center gap-2"><HugeiconsIcon icon={CrownIcon} size={16} color="currentColor" /> Live leaderboard</span>
               <HugeiconsIcon icon={PlayIcon} size={14} color="currentColor" />
