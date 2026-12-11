@@ -10,7 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
-dev-dist
+dev-dist/registerSW.js
 *.local
 
 # Editor directories and files
