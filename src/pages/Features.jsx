@@ -19,7 +19,7 @@ const GROUPS = [
       {
         icon: BookOpen01Icon,
         title: 'Scheduled mock tests',
-        desc: 'Any time, once per day. Weekday tests are ten minutes; Saturday/Sunday are one-hour tests. Real JAMB-style questions with grading and feedback.',
+        desc: 'Any time, once per day. Choose a full one-hour test or a shortened ten-minute test. Real JAMB-style questions with grading and feedback.',
         join: true,
         cta: 'Start free',
         color: 'bg-amber-500/10 text-amber-400',

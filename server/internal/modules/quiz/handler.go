@@ -57,6 +57,7 @@ func (h *Handler) start(c *gin.Context) {
 		StudentID     string `json:"studentId"`
 		Week          string `json:"week"`
 		RetakeSubject string `json:"retakeSubject"`
+		TestType      string `json:"testType"` // daily | weekly
 	}
 	if err := c.ShouldBindJSON(&in); err != nil || in.StudentID == "" || in.Week == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"ok": false, "error": "invalid body"})
@@ -67,7 +68,7 @@ func (h *Handler) start(c *gin.Context) {
 		c.JSON(http.StatusForbidden, gin.H{"ok": false, "error": "forbidden"})
 		return
 	}
-	res, err := h.svc.Start(c.Request.Context(), u.ID, in.StudentID, in.Week, in.RetakeSubject)
+	res, err := h.svc.StartWithMode(c.Request.Context(), u.ID, in.StudentID, in.Week, in.RetakeSubject, in.TestType)
 	if err != nil {
 		fail(c, err)
 		return

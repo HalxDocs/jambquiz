@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react'
 import { HugeiconsIcon } from '@hugeicons/react'
 import {
   ArrowLeft01Icon, ArrowRight01Icon, BandageIcon, BookOpen01Icon,
-  ChartLineData01Icon, CloudDownloadIcon, Coins01Icon, ComputerIcon,
+  CloudDownloadIcon, Coins01Icon, ComputerIcon,
   CrownIcon, FlashIcon, GridIcon, LockIcon, Mail01Icon, Moon01Icon,
   PlayIcon, SparklesIcon, Sun01Icon, Target01Icon,
 } from '@hugeicons/core-free-icons'
@@ -139,7 +139,7 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
   const [patchesActive, setPatchesActive] = useState(() => localStorage.getItem('patches_active') === '1')
   // Simple home + progressive disclosure. Keep every feature; just don't put
   // every card on the first screen.
-  const [dashboardSection, setDashboardSection] = useState('home') // home | progress | patches | rewards | more
+  const [dashboardSection, setDashboardSection] = useState('home') // home | patches | rewards | more
   const [currentPatchIdx, setCurrentPatchIdx] = useState(0)
   const [showPatchesModal, setShowPatchesModal] = useState(false)
   const [showPatchTopics, setShowPatchTopics] = useState(false)
@@ -702,16 +702,15 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
             </div>
           </div>
 
-          {dashboardSection === 'progress' && (
+          {dashboardSection === 'home' && (
             <MedalTrack weeklyMedals={weeklyMedals} currentWeekIdx={currentWeekIdx} startedAtIdx={firstScoreIdx} />
           )}
         </div>
 
-        {/* Four clearly named doors. Every existing feature stays available. */}
+        {/* Three buttons for the rest; progress stays on home. */}
         <nav className="mb-4 rounded-2xl border border-[#EBEBEB] bg-white p-2 shadow-sm space-y-1.5" aria-label="Dashboard sections">
           <p className="px-2 pt-1 pb-1 text-[9px] font-semibold text-[#999] uppercase tracking-[0.18em] font-label">Explore</p>
           {[
-            { id: 'progress', label: 'Progress', desc: 'Score, weak topics, medals + leaderboard', icon: ChartLineData01Icon },
             { id: 'patches', label: 'Patches', desc: 'Fix weak topics + corrections', icon: BandageIcon },
             { id: 'rewards', label: 'Rewards', desc: 'Daily quests, XP + friends', icon: Coins01Icon },
             { id: 'more', label: 'More', desc: 'Tools, plan, subjects + accountability', icon: GridIcon },
@@ -756,24 +755,21 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
         {dashboardSection === 'home' && (
           <>
             {/* Two separate panels: scheduled weekly test + independent daily test. */}
-            <WeeklyTestCard currentWeek={currentWeek} quizTime={quizTime} quizDates={quizDates} timeLeft={timeLeft} theme={P} />
-            <QuizCard
+            <WeeklyTestCard
               currentWeek={currentWeek} quizTime={quizTime} quizDates={quizDates} timeLeft={timeLeft} theme={P}
-              hasAttemptedAllSubjects={hasAttemptedAllSubjects} todaySubjectsAttempted={todaySubjectsAttempted}
-              onStartQuiz={() => { if (isRedCard) { return }; const access = getAccessStatus(student); if (access.status === 'expired') setView('subscribe'); else setView('quiz') }}
-              onSubscribe={() => setView('subscribe')}
+              done={todaySubjectsAttempted.length > 0 || hasAttemptedAllSubjects}
+              onStart={() => { if (isRedCard) { return }; const access = getAccessStatus(student); if (access.status === 'expired') setView('subscribe'); else setView('quiz') }}
             />
-            <ScoreHero total={totalScore?.total} totalOut={totalScore?.totalOut} theme={P} onViewResults={() => setView('results')} />
-          </>
-        )}
-
-        {dashboardSection === 'progress' && (
-          <>
+            <QuizCard
+              currentWeek={currentWeek} theme={P}
+              hasAttemptedAllSubjects={hasAttemptedAllSubjects} todaySubjectsAttempted={todaySubjectsAttempted}
+              onStartQuiz={() => { if (isRedCard) { return }; const access = getAccessStatus(student); if (access.status === 'expired') setView('subscribe'); else setView('trivia') }}
+            />
             <ScoreHero total={totalScore?.total} totalOut={totalScore?.totalOut} theme={P} onViewResults={() => setView('results')} />
             <ExamGapCard student={student} scores={scores} setStudent={setStudent} />
             <TopicsList topics={thisWeekTopics} currentWeek={currentWeek} theme={P} />
 
-            {/* Simple key-point review when Patches isn’t active. */}
+            {/* Weekly key-point review when Patches isn’t active. */}
             {allKeyPoints.length > 0 && !kpDismissed && !patchesActive && !isRedCard && (
               <KeyPointsCard point={allKeyPoints[keyPointIdx]} current={keyPointIdx} total={allKeyPoints.length} theme={P} onDismiss={() => setKpDismissed(true)} />
             )}

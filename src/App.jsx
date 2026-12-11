@@ -351,6 +351,7 @@ export default function App() {
             setLastScore={setLastScore}
             retakeData={null}
             setRetakeData={setRetakeData}
+            testType="daily"
           />
         )}
         {(view === 'features' || featuresMode) && (
@@ -390,7 +391,7 @@ export default function App() {
         />
       )}
       {view === 'quiz' && student && (
-        <Quiz student={student} setStudent={setStudent} setView={setView} setLastScore={setLastScore} retakeData={retakeData} setRetakeData={setRetakeData} />
+        <Quiz student={student} setStudent={setStudent} setView={setView} setLastScore={setLastScore} retakeData={retakeData} setRetakeData={setRetakeData} testType="weekly" />
       )}
       {view === 'results' && student && (
         <Results student={student} lastScore={lastScore} setView={setView} />

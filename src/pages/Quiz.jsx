@@ -22,7 +22,7 @@ const ABBR = {
   'Economics': 'Econ', 'Literature in English': 'Lit',
 }
 
-export default function Quiz({ student, setStudent, setView, setLastScore, retakeData, setRetakeData }) {
+export default function Quiz({ student, setStudent, setView, setLastScore, retakeData, setRetakeData, testType = 'daily' }) {
   const [step, setStep] = useState('init') // init | loading | quiz | done | locked | expired | error
   const [quizData, setQuizData] = useState({}) // { [subject]: { questions, answers, currentQ } }
   const quizDataRef = useRef(quizData)
@@ -161,6 +161,7 @@ export default function Quiz({ student, setStudent, setView, setLastScore, retak
           studentId: student.id,
           week,
           retakeSubject: retakeData ? retakeData.subject : undefined,
+          testType: retakeData ? 'weekly' : testType,
         })
         if (!res || !res.ok) throw new Error('startQuiz failed')
         setSessionId(res.sessionId)

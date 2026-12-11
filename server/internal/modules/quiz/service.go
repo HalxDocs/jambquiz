@@ -232,6 +232,12 @@ type PublicQuestion struct {
 }
 
 func (s *Service) Start(ctx context.Context, authUID, studentID, week, retakeSubject string) (StartResult, error) {
+	return s.StartWithMode(ctx, authUID, studentID, week, retakeSubject, "daily")
+}
+
+// StartWithMode starts a scheduled test. testType="weekly" selects the full
+// one-hour test; testType="daily" (default) selects the shortened test.
+func (s *Service) StartWithMode(ctx context.Context, authUID, studentID, week, retakeSubject, testType string) (StartResult, error) {
 	var out StartResult
 	now := time.Now().UTC()
 	if !s.rateLimit(ctx, "startQuiz:"+authUID, 20, 60*60*1000) {
@@ -252,11 +258,11 @@ func (s *Service) Start(ctx context.Context, authUID, studentID, week, retakeSub
 		return out, ErrSuspended
 	}
 	isRetake := retakeSubject != ""
-	// Weekday tests are shortened: 12 questions (3 per subject), ten minutes.
-	// Saturday/Sunday keep the full one-hour test.
-	weekday := now.In(wat).Weekday()
-	isWeekend := weekday == time.Saturday || weekday == time.Sunday
-	shortTest := !isRetake && !isWeekend
+	// Two standalone test types, both anytime, one test per day:
+	// daily = shortened 12-question / ten-minute; weekly = full one-hour.
+	testType = strings.ToLower(strings.TrimSpace(testType))
+	fullTest := testType == "weekly" || testType == "full" || testType == "one-hour"
+	shortTest := !isRetake && !fullTest
 	qd := s.getQuizDates(ctx, week)
 	bonus := !isRetake && isBonus(qd)
 	if status.Status == "expired" && !bonus {
@@ -283,8 +289,8 @@ func (s *Service) Start(ctx context.Context, authUID, studentID, week, retakeSub
 		if s.anyAttemptedToday(ctx, studentID, week, now) {
 			return out, ErrAlreadyAttempted
 		}
-		// Once per day. Weekday short test + Saturday/Sunday full test share
-		// the same rule; retakes (Patches) have their own separate path.
+		// Once per day. Full + shortened test share the same rule;
+		// retakes (Patches) have their own separate path.
 	}
 	if len(subjects) == 0 {
 		return out, ErrNoSubjects
