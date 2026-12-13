@@ -273,6 +273,13 @@ func (s *Service) StartWithMode(ctx context.Context, authUID, studentID, week, r
 	testType = strings.ToLower(strings.TrimSpace(testType))
 	fullTest := testType == "weekly" || testType == "full" || testType == "one-hour"
 	shortTest := !isRetake && !fullTest
+	mode := "daily"
+	if fullTest || isRetake {
+		mode = "weekly"
+	}
+	if isRetake {
+		mode = "retake"
+	}
 	// The one-hour Weekly CBT opens Saturday/Sunday at 5PM WAT. The shortened
 	// Daily quiz remains available any time, once per day.
 	if !isRetake && fullTest && !weeklyTestTimeReached(now) {
@@ -301,11 +308,11 @@ func (s *Service) StartWithMode(ctx context.Context, authUID, studentID, week, r
 	if isRetake {
 		subjects = []string{retakeSubject}
 	} else {
-		if s.anyAttemptedToday(ctx, studentID, week, now) {
+		if s.anyAttemptedToday(ctx, studentID, week, mode, now) {
 			return out, ErrAlreadyAttempted
 		}
-		// Once per day. Full + shortened test share the same rule;
-		// retakes (Patches) have their own separate path.
+		// Once per day per test type. Daily and Weekly CBT may both be done
+		// on the same Saturday/Sunday; taking one never consumes the other.
 	}
 	if len(subjects) == 0 {
 		return out, ErrNoSubjects
@@ -364,9 +371,9 @@ func (s *Service) StartWithMode(ctx context.Context, authUID, studentID, week, r
 	}
 	deadline := now.Add(time.Duration(timeLimitSeconds) * time.Second)
 	if _, err := s.pool.Exec(ctx, `INSERT INTO quiz_sessions
-		(id, uid, student_id, week, is_retake, assignments, status, started_at, deadline)
-		VALUES ($1,$2,$3,$4,$5,$6,'started',$7,$8)`,
-		sessionID, authUID, studentID, week, isRetake, assignJSON, now, deadline); err != nil {
+		(id, uid, student_id, week, is_retake, test_type, assignments, status, started_at, deadline)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,'started',$8,$9)`,
+		sessionID, authUID, studentID, week, isRetake, mode, assignJSON, now, deadline); err != nil {
 		return out, err
 	}
 	return StartResult{SessionID: sessionID, Week: week, IsRetake: isRetake, Questions: questions, TimeLimitSeconds: timeLimitSeconds}, nil
@@ -413,15 +420,15 @@ func (s *Service) pickShortQuestions(ctx context.Context, subject, week, seed st
 	return append(picked, extra...)
 }
 
-// anyAttemptedToday reports whether a student already submitted a non-retake
-// test today (WAT) for this week. Patches/retakes do not consume this slot.
-func (s *Service) anyAttemptedToday(ctx context.Context, studentID, week string, now time.Time) bool {
+// anyAttemptedToday reports whether a student already submitted this test
+// type today (WAT) for this week. Daily and Weekly have separate allowances.
+func (s *Service) anyAttemptedToday(ctx context.Context, studentID, week, mode string, now time.Time) bool {
 	dayStart, dayEnd := watDayBounds(now)
 	var attempted bool
 	if err := s.pool.QueryRow(ctx, `SELECT EXISTS(
 		SELECT 1 FROM scores
-		WHERE student_id=$1 AND week=$2 AND is_retake=false AND date >= $3 AND date < $4
-	)`, studentID, week, dayStart, dayEnd).Scan(&attempted); err != nil {
+		WHERE student_id=$1 AND week=$2 AND is_retake=false AND test_type=$3 AND date >= $4 AND date < $5
+	)`, studentID, week, mode, dayStart, dayEnd).Scan(&attempted); err != nil {
 		return false
 	}
 	return attempted
@@ -474,14 +481,14 @@ func (s *Service) Submit(ctx context.Context, authUID, sessionID string, answers
 	}
 	defer tx.Rollback(ctx)
 
-	var studentID, week, sessionUID, status string
+	var studentID, week, sessionUID, status, sessionMode string
 	var isRetake bool
 	var assignJSON []byte
 	var deadline time.Time
 	var storedResults []byte
-	err = tx.QueryRow(ctx, `SELECT student_id, week, uid, is_retake, assignments, status, deadline,
+	err = tx.QueryRow(ctx, `SELECT student_id, week, uid, is_retake, COALESCE(test_type,''), assignments, status, deadline,
 		COALESCE(results, '[]') FROM quiz_sessions WHERE id = $1 FOR UPDATE`, sessionID,
-	).Scan(&studentID, &week, &sessionUID, &isRetake, &assignJSON, &status, &deadline, &storedResults)
+	).Scan(&studentID, &week, &sessionUID, &isRetake, &sessionMode, &assignJSON, &status, &deadline, &storedResults)
 	if err != nil {
 		return out, ErrNotFound
 	}
@@ -508,21 +515,40 @@ func (s *Service) Submit(ctx context.Context, authUID, sessionID string, answers
 		return out, ErrMalformed
 	}
 
+	// Legacy sessions may have no stored mode. Infer shortened vs full from
+	// question counts (daily = three per subject).
+	mode := strings.ToLower(strings.TrimSpace(sessionMode))
+	if isRetake {
+		mode = "retake"
+	} else if mode != "daily" && mode != "weekly" {
+		mode = "weekly"
+		allShort := len(assignments) > 0
+		for _, qids := range assignments {
+			if len(qids) != 3 {
+				allShort = false
+				break
+			}
+		}
+		if allShort {
+			mode = "daily"
+		}
+	}
+
 	if !isRetake {
-		// Re-check at submission, not just at start: a student may have opened
-		// two sessions before taking one. An advisory transaction lock prevents
-		// two concurrent submissions from both seeing "no attempt today."
+		// Re-check at submission for this test type only: a Daily result must
+		// not block a Weekly result (or vice versa). Advisory lock serializes
+		// concurrent submissions for the same student/week/mode/day.
 		dayStart, dayEnd := watDayBounds(now)
 		dayKey := now.In(wat).Format("2006-01-02")
-		lockKey := studentID + "|" + week + "|" + dayKey
+		lockKey := studentID + "|" + week + "|" + mode + "|" + dayKey
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(1, hashtext($1))`, lockKey); err != nil {
 			return out, err
 		}
 		var attempted bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS(
 			SELECT 1 FROM scores
-			WHERE student_id=$1 AND week=$2 AND is_retake=false AND date >= $3 AND date < $4
-		)`, studentID, week, dayStart, dayEnd).Scan(&attempted); err != nil {
+			WHERE student_id=$1 AND week=$2 AND is_retake=false AND test_type=$3 AND date >= $4 AND date < $5
+		)`, studentID, week, mode, dayStart, dayEnd).Scan(&attempted); err != nil {
 			return out, err
 		}
 		if attempted {
@@ -596,10 +622,10 @@ func (s *Service) Submit(ctx context.Context, authUID, sessionID string, answers
 
 	for _, sc := range scores {
 		if _, err := tx.Exec(ctx, `INSERT INTO scores
-			(id, student_id, uid, student_name, subject, week, score, out_of, correct, wrong, unanswered, total, is_retake, date)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,100,$8,$9,$10,$11,$12,$13)`,
+			(id, student_id, uid, student_name, subject, week, score, out_of, correct, wrong, unanswered, total, is_retake, test_type, date)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,100,$8,$9,$10,$11,$12,$13,$14)`,
 			sc.id, studentID, authUID, studentName, sc.subject, week, sc.score,
-			sc.correct, sc.wrong, sc.unanswered, sc.total, isRetake, now); err != nil {
+			sc.correct, sc.wrong, sc.unanswered, sc.total, isRetake, mode, now); err != nil {
 			return out, err
 		}
 	}
@@ -882,6 +908,7 @@ type Score struct {
 	Unanswered  int    `json:"unanswered"`
 	Total       int    `json:"total"`
 	IsRetake    bool   `json:"isRetake"`
+	TestType    string `json:"testType"`
 	CreatedAt   string `json:"createdAt"`
 	Released    bool   `json:"released"`
 	Questions   any    `json:"questions"`
@@ -893,7 +920,7 @@ type Score struct {
 func (s *Service) ListScores(ctx context.Context, authUID, authRole, week, studentID string) ([]Score, error) {
 	out := []Score{}
 	q := `SELECT id, student_id, student_name, subject, week, score, out_of, correct, wrong,
-		unanswered, total, is_retake, created_at, date FROM scores`
+		unanswered, total, is_retake, COALESCE(test_type,''), created_at, date FROM scores`
 	conds := []string{}
 	args := []any{}
 	if week != "" {
@@ -920,7 +947,7 @@ func (s *Service) ListScores(ctx context.Context, authUID, authRole, week, stude
 		var created time.Time
 		var subDate *time.Time
 		if err := rows.Scan(&sc.ID, &sc.StudentID, &sc.StudentName, &sc.Subject, &sc.Week, &sc.Score,
-			&sc.OutOf, &sc.Correct, &sc.Wrong, &sc.Unanswered, &sc.Total, &sc.IsRetake, &created, &subDate); err != nil {
+			&sc.OutOf, &sc.Correct, &sc.Wrong, &sc.Unanswered, &sc.Total, &sc.IsRetake, &sc.TestType, &created, &subDate); err != nil {
 			log.Printf("[quiz] ListScores scan skip: %v", err)
 			continue
 		}

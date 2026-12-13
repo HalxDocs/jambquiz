@@ -414,6 +414,18 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
     .filter((s) => !s.isRetake)
     .filter((s) => s.week === currentWeek && new Date(s.date).toDateString() === new Date().toDateString())
     .map((s) => s.subject)
+  const scoreTestType = (s) => {
+    if (s?.testType) return s.testType
+    return Number(s?.total) === 3 ? 'daily' : 'weekly'
+  }
+  const todayDailySubjectsAttempted = scores
+    .filter((s) => !s.isRetake && scoreTestType(s) === 'daily')
+    .filter((s) => s.week === currentWeek && new Date(s.date).toDateString() === new Date().toDateString())
+    .map((s) => s.subject)
+  const todayWeeklySubjectsAttempted = scores
+    .filter((s) => !s.isRetake && scoreTestType(s) === 'weekly')
+    .filter((s) => s.week === currentWeek && new Date(s.date).toDateString() === new Date().toDateString())
+    .map((s) => s.subject)
   const hasAttemptedAllSubjects = (student?.subjects?.length || 0) > 0 && (student.subjects || []).every((sub) => todaySubjectsAttempted.includes(sub))
 
   // Patches are free for tests the student actually sat. Catch-up topics from
@@ -775,14 +787,14 @@ export default function Dashboard({ student, setView, setStudent, setSelectedSub
             {/* Daily quiz */}
             <QuizCard
               currentWeek={currentWeek} theme={P}
-              hasAttemptedAllSubjects={hasAttemptedAllSubjects} todaySubjectsAttempted={todaySubjectsAttempted}
+              hasAttemptedAllSubjects={false} todaySubjectsAttempted={todayDailySubjectsAttempted}
               onStartQuiz={() => { if (isRedCard) { return }; const access = getAccessStatus(student); if (access.status === 'expired') setView('subscribe'); else setView('trivia') }}
             />
 
             {/* Weekly CBT */}
             <WeeklyTestCard
               currentWeek={currentWeek} quizTime={weeklyTestUnlocked} quizDates={quizDates} timeLeft={getTimeUntilWeeklyTest()} theme={P}
-              done={todaySubjectsAttempted.length > 0 || hasAttemptedAllSubjects}
+              done={todayWeeklySubjectsAttempted.length > 0}
               onStart={() => { if (isRedCard) { return }; const access = getAccessStatus(student); if (access.status === 'expired') setView('subscribe'); else setView('quiz') }}
             />
 

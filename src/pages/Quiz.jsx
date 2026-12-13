@@ -199,7 +199,7 @@ export default function Quiz({ student, setStudent, setView, setLastScore, retak
           setStep('error')
         } else if (/already attempted/i.test(msg)) {
           setErrTitle('Already Done Today')
-          setErr("You've already submitted today's test. Come back tomorrow.")
+          setErr("You've already done this test today. The other test is still available — go back and choose it.")
           setStep('error')
         } else {
           setErrTitle('No Questions Yet')
